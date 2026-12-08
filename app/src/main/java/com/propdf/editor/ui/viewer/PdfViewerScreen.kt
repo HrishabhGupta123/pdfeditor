@@ -8243,8 +8243,7 @@ private fun PdfPageCanvasItem(
                                 val st = para.style
                                 val lowerFont = st.fontName.lowercase()
                                 val assetPath = FontCatalog.findBundledAssetFont(st.fontName, st.isBold)
-                                    ?.takeIf { !st.isBold || it.contains("Bold", ignoreCase = true) }
-                                val sysTtf = if (!st.isBold) FontCatalog.findSystemFontFile(st.fontName) else null
+                                val sysTtf = FontCatalog.findSystemFontFile(st.fontName)
                                 val baseFamily = (if (assetPath != null) {
                                     runCatching { android.graphics.Typeface.createFromAsset(pageContext.assets, assetPath) }.getOrNull()
                                 } else null) ?: (if (sysTtf != null) {
@@ -8316,8 +8315,7 @@ private fun PdfPageCanvasItem(
                                             }
                                             val rFontLower = rSt.fontName.lowercase()
                                             val rAsset = FontCatalog.findBundledAssetFont(rSt.fontName, rSt.isBold)
-                                                ?.takeIf { !rSt.isBold || it.contains("Bold", ignoreCase = true) }
-                                            val rSys = if (!rSt.isBold) FontCatalog.findSystemFontFile(rSt.fontName) else null
+                                            val rSys = FontCatalog.findSystemFontFile(rSt.fontName)
                                             val rBase = (if (rAsset != null) runCatching { android.graphics.Typeface.createFromAsset(pageContext.assets, rAsset) }.getOrNull() else null)
                                                 ?: (if (rSys != null) runCatching { android.graphics.Typeface.createFromFile(rSys) }.getOrNull() else null)
                                                 ?: when {
@@ -8858,8 +8856,7 @@ private fun PdfPageCanvasItem(
             fun resolveTypeface(pSt: ParagraphStyle): android.graphics.Typeface {
                 val pLower = pSt.fontName.lowercase()
                 val pAsset = FontCatalog.findBundledAssetFont(pSt.fontName, pSt.isBold)
-                    ?.takeIf { !pSt.isBold || it.contains("Bold", ignoreCase = true) }
-                val pSysTtf = if (!pSt.isBold) FontCatalog.findSystemFontFile(pSt.fontName) else null
+                val pSysTtf = FontCatalog.findSystemFontFile(pSt.fontName)
                 val baseFamily = (if (pAsset != null) {
                     runCatching { android.graphics.Typeface.createFromAsset(pageContext.assets, pAsset) }.getOrNull()
                 } else null) ?: (if (pSysTtf != null) {

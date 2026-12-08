@@ -205,7 +205,7 @@ class PdfEngine(private val context: Context) {
                         override fun processTextPosition(text: TextPosition?) {
                             if (text != null) {
                                 val rMode = runCatching { graphicsState.textState.renderingMode }.getOrNull()
-                                val isFauxBold = rMode == RenderingMode.FILL_STROKE || rMode == RenderingMode.STROKE
+                                val isFauxBold = rMode == RenderingMode.FILL_STROKE
                                 if (isFauxBold) posFauxBold[text] = true
                                 val argb = runCatching {
                                     val c = if (rMode == RenderingMode.STROKE) {
@@ -346,21 +346,21 @@ class PdfEngine(private val context: Context) {
                                         fontVotes[fontKey] = (fontVotes[fontKey] ?: 0) + 1
                                         val col = posColors[tp] ?: 0xFF000000.toInt()
                                         colorVotes[col] = (colorVotes[col] ?: 0) + 1
-                                        val tpFdBold = if (tpFd != null) {
-                                            tpFd.isForceBold || if (tpFd.fontWeight > 0f) {
-                                                tpFd.fontWeight >= 600f
-                                            } else {
-                                                tpFd.stemV >= 132f
-                                            }
-                                        } else {
-                                            false
-                                        }
-                                        val tpBold = cleanName.contains("bold", ignoreCase = true) ||
-                                            cleanName.contains("black", ignoreCase = true) ||
-                                            cleanName.contains("heavy", ignoreCase = true) ||
-                                            cleanName.contains("semibold", ignoreCase = true) ||
-                                            cleanName.contains("demi", ignoreCase = true) ||
-                                            cleanName.contains("cmbx", ignoreCase = true) ||
+                                        val tpFdBold = tpFd != null && (tpFd.isForceBold || tpFd.fontWeight >= 600f)
+                                        val fdName = tpFd?.fontName.orEmpty()
+                                        val fdFamily = tpFd?.fontFamily.orEmpty()
+                                        fun hasBoldToken(s: String): Boolean =
+                                            s.contains("bold", ignoreCase = true) ||
+                                                s.contains("black", ignoreCase = true) ||
+                                                s.contains("heavy", ignoreCase = true) ||
+                                                s.contains("semibold", ignoreCase = true) ||
+                                                s.contains("demi", ignoreCase = true) ||
+                                                s.contains("extrabold", ignoreCase = true) ||
+                                                s.contains("ultrabold", ignoreCase = true) ||
+                                                s.contains("cmbx", ignoreCase = true)
+                                        val tpBold = hasBoldToken(cleanName) ||
+                                            hasBoldToken(fdName) ||
+                                            hasBoldToken(fdFamily) ||
                                             tpFdBold ||
                                             posFauxBold[tp] == true
                                         if (tpBold) boldVotes++
