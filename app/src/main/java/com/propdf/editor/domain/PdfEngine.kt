@@ -548,14 +548,13 @@ class PdfEngine(private val context: Context) {
                                     charPos += run.text.length
                                     val rEndNorm = lb.left + lw * (charPos.toFloat() / totalChars)
                                     val rSpanW = (rEndNorm - rStartNorm).coerceAtLeast(0.002f)
-                                    val hasAlphaNum = lb.runs.size <= 1 || run.text.any { it.isLetterOrDigit() }
-                                    val runUnderline = hasUnderline && hasAlphaNum && horizLines.any { hl ->
+                                    val runUnderline = hasUnderline && horizLines.any { hl ->
                                         val cy = hl.centerY()
                                         val ovW = minOf(rEndNorm, hl.right) - maxOf(rStartNorm, hl.left)
                                         cy in (lb.bottom - lh * 0.22f)..(lb.bottom + lh * 0.35f) &&
                                             ovW >= rSpanW * 0.45f
                                     }
-                                    val runStrike = hasStrike && hasAlphaNum && horizLines.any { hl ->
+                                    val runStrike = hasStrike && horizLines.any { hl ->
                                         val cy = hl.centerY()
                                         val ovW = minOf(rEndNorm, hl.right) - maxOf(rStartNorm, hl.left)
                                         cy in (lb.top + lh * 0.25f)..(lb.bottom - lh * 0.25f) &&
@@ -945,8 +944,6 @@ class PdfEngine(private val context: Context) {
                                     }
                                 }
                             }
-                        } else {
-                            stripGraphicsInRects(doc, page, rectsToStrip, containMode = true, decorationsOnly = true)
                         }
                     }
                     val graphicRectsToStrip = pageOverlays
@@ -1723,8 +1720,6 @@ class PdfEngine(private val context: Context) {
                             if (strippedVec == 0 && hasLargeScanImage(page)) {
                                 ocrMaskRects = rectsNorm
                             }
-                        } else {
-                            stripGraphicsInRects(doc, page, rectsNorm, containMode = true, decorationsOnly = true)
                         }
                     }
                     if (graphicRectsNorm.isNotEmpty()) {
@@ -1756,8 +1751,7 @@ class PdfEngine(private val context: Context) {
         doc: PDDocument,
         page: PDPage,
         rectsNorm: List<RectF>,
-        containMode: Boolean = false,
-        decorationsOnly: Boolean = false
+        containMode: Boolean = false
     ): Int {
         if (rectsNorm.isEmpty()) return 0
         var removedCount = 0
@@ -1766,15 +1760,7 @@ class PdfEngine(private val context: Context) {
 
         fun matchesAnyRect(r: RectF): Boolean {
             return rectsNorm.any { t ->
-                if (decorationsOnly) {
-                    val tol = 0.006f
-                    r.height() < 0.012f &&
-                        r.width() >= 0.001f &&
-                        r.left >= t.left - tol &&
-                        r.right <= t.right + tol &&
-                        r.top >= t.top - tol &&
-                        r.bottom <= t.bottom + 0.012f
-                } else if (containMode) {
+                if (containMode) {
                     val tol = 0.006f
                     r.left >= t.left - tol &&
                         r.top >= t.top - tol &&
@@ -2483,47 +2469,17 @@ class PdfEngine(private val context: Context) {
                             (parser.tokens[idx - 1] as? COSNumber)?.intValue() == 3
                     }
                     parseStream(parser.tokens, page.resources, Matrix())
-                    val hasManyTinyPaths = objects.count {
-                        it.label != "Picture" && it.rect.width() < 0.04f && it.rect.height() < 0.04f
-                    } > 15
-                    val hasHorizLinePaths = objects.any {
-                        it.label != "Picture" && it.rect.height() < 0.012f && it.rect.width() >= 0.01f
-                    }
-                    if (hasManyTinyPaths || hasHorizLinePaths) {
-                        val textBlocks = extractTextBlocksFromDoc(doc, file, pageIndex, sampleColors = false)
-                        if (hasManyTinyPaths && textBlocks.isNotEmpty()) {
+                    if (objects.count { it.label != "Picture" && it.rect.width() < 0.04f && it.rect.height() < 0.04f } > 15) {
+                        val textRects = extractTextBlocksFromDoc(doc, file, pageIndex, sampleColors = false).map { it.rect }
+                        if (textRects.isNotEmpty()) {
                             objects.removeAll { obj ->
                                 obj.label != "Picture" &&
                                     obj.rect.width() < 0.04f &&
                                     obj.rect.height() < 0.04f &&
-                                    textBlocks.any { b ->
-                                        val t = b.rect
+                                    textRects.any { t ->
                                         obj.rect.centerX() in (t.left - 0.004f)..(t.right + 0.004f) &&
                                             obj.rect.centerY() in (t.top - 0.004f)..(t.bottom + 0.004f)
                                     }
-                            }
-                        }
-                        if (hasHorizLinePaths && textBlocks.isNotEmpty()) {
-                            val decoratedBlocks = textBlocks.filter { b ->
-                                b.initialParagraphs.any { p ->
-                                    p.style.isUnderline || p.style.isStrikethrough ||
-                                        p.runs.any { r -> r.style.isUnderline || r.style.isStrikethrough }
-                                }
-                            }
-                            if (decoratedBlocks.isNotEmpty()) {
-                                objects.removeAll { obj ->
-                                    if (obj.label == "Picture" || obj.rect.height() >= 0.012f || obj.rect.width() < 0.01f) {
-                                        false
-                                    } else {
-                                        val cy = obj.rect.centerY()
-                                        val w = obj.rect.width()
-                                        decoratedBlocks.any { b ->
-                                            val t = b.rect
-                                            val ovW = minOf(obj.rect.right, t.right) - maxOf(obj.rect.left, t.left)
-                                            cy in t.top..(t.bottom + 0.012f) && ovW >= w * 0.45f
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
