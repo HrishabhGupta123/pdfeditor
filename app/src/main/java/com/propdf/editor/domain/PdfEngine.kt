@@ -346,30 +346,21 @@ class PdfEngine(private val context: Context) {
                                         fontVotes[fontKey] = (fontVotes[fontKey] ?: 0) + 1
                                         val col = posColors[tp] ?: 0xFF000000.toInt()
                                         colorVotes[col] = (colorVotes[col] ?: 0) + 1
-                                        val hasExplicitNameBold = cleanName.contains("bold", ignoreCase = true) ||
-                                            cleanName.contains("black", ignoreCase = true) ||
-                                            cleanName.contains("heavy", ignoreCase = true) ||
-                                            cleanName.contains("semibold", ignoreCase = true) ||
-                                            cleanName.contains("demi", ignoreCase = true) ||
-                                            cleanName.contains("cmbx", ignoreCase = true)
-                                        val isExplicitRegular = !hasExplicitNameBold && (
-                                            cleanName.contains("regular", ignoreCase = true) ||
-                                                cleanName.contains("roman", ignoreCase = true) ||
-                                                cleanName.contains("normal", ignoreCase = true) ||
-                                                cleanName.contains("book", ignoreCase = true) ||
-                                                cleanName.contains("light", ignoreCase = true) ||
-                                                cleanName.contains("psmt", ignoreCase = true)
-                                            )
-                                        val tpFdBold = if (tpFd != null && !isExplicitRegular) {
+                                        val tpFdBold = if (tpFd != null) {
                                             tpFd.isForceBold || if (tpFd.fontWeight > 0f) {
                                                 tpFd.fontWeight >= 600f
                                             } else {
-                                                tpFd.stemV >= 140f
+                                                tpFd.stemV >= 132f
                                             }
                                         } else {
                                             false
                                         }
-                                        val tpBold = hasExplicitNameBold ||
+                                        val tpBold = cleanName.contains("bold", ignoreCase = true) ||
+                                            cleanName.contains("black", ignoreCase = true) ||
+                                            cleanName.contains("heavy", ignoreCase = true) ||
+                                            cleanName.contains("semibold", ignoreCase = true) ||
+                                            cleanName.contains("demi", ignoreCase = true) ||
+                                            cleanName.contains("cmbx", ignoreCase = true) ||
                                             tpFdBold ||
                                             posFauxBold[tp] == true
                                         if (tpBold) boldVotes++
@@ -397,7 +388,12 @@ class PdfEngine(private val context: Context) {
                                             tmScaleY > 3f && tmScaleY <= 144f -> tmScaleY
                                             else -> (tp.heightDir * 1.9f).coerceIn(4f, 144f)
                                         }
-                                        val visualPt = rawPt
+                                        val ctmY = posCtmY[tp] ?: 1f
+                                        val visualPt = if (ctmY in 0.2f..0.98f && kotlin.math.abs(rawPt - tp.fontSize) < 1f) {
+                                            (rawPt * ctmY).coerceIn(4f, 144f)
+                                        } else {
+                                            rawPt
+                                        }
                                         sizeSamples.add(visualPt)
                                         baseYSamples.add(y)
                                         charStyles.add(CharStyle(u, normName, cleanName, visualPt, y, tpBold, tpItalic, col))
@@ -552,13 +548,14 @@ class PdfEngine(private val context: Context) {
                                     charPos += run.text.length
                                     val rEndNorm = lb.left + lw * (charPos.toFloat() / totalChars)
                                     val rSpanW = (rEndNorm - rStartNorm).coerceAtLeast(0.002f)
-                                    val runUnderline = hasUnderline && horizLines.any { hl ->
+                                    val hasAlphaNum = lb.runs.size <= 1 || run.text.any { it.isLetterOrDigit() }
+                                    val runUnderline = hasUnderline && hasAlphaNum && horizLines.any { hl ->
                                         val cy = hl.centerY()
                                         val ovW = minOf(rEndNorm, hl.right) - maxOf(rStartNorm, hl.left)
                                         cy in (lb.bottom - lh * 0.22f)..(lb.bottom + lh * 0.35f) &&
                                             ovW >= rSpanW * 0.45f
                                     }
-                                    val runStrike = hasStrike && horizLines.any { hl ->
+                                    val runStrike = hasStrike && hasAlphaNum && horizLines.any { hl ->
                                         val cy = hl.centerY()
                                         val ovW = minOf(rEndNorm, hl.right) - maxOf(rStartNorm, hl.left)
                                         cy in (lb.top + lh * 0.25f)..(lb.bottom - lh * 0.25f) &&
@@ -651,32 +648,6 @@ class PdfEngine(private val context: Context) {
                         val curLines = grp.lines
                         val r = grp.rect
                         val paras = if (curLines.size > 1) {
-                            val groupW = r.width().coerceAtLeast(0.01f)
-                            val groupCx = (r.left + r.right) / 2f
-                            val fullBothCount = curLines.count {
-                                kotlin.math.abs(it.left - r.left) <= 0.018f &&
-                                    kotlin.math.abs(r.right - it.right) <= 0.018f
-                            }
-                            val leftAlignedCount = curLines.count {
-                                kotlin.math.abs(it.left - r.left) <= 0.025f
-                            }
-                            val allCentered = curLines.all {
-                                kotlin.math.abs((it.left + it.right) / 2f - groupCx) <= 0.015f
-                            } && curLines.any {
-                                (it.right - it.left) < groupW * 0.85f &&
-                                    (it.left - r.left) > 0.018f &&
-                                    (r.right - it.right) > 0.018f
-                            }
-                            val allRight = curLines.all {
-                                kotlin.math.abs(r.right - it.right) <= 0.015f
-                            } && curLines.any { (it.left - r.left) > 0.03f }
-                            val detectedAlign = when {
-                                fullBothCount >= 2 && leftAlignedCount * 2 >= curLines.size -> PdfTextAlign.JUSTIFY
-                                allCentered -> PdfTextAlign.CENTER
-                                allRight -> PdfTextAlign.RIGHT
-                                else -> PdfTextAlign.LEFT
-                            }
-
                             val lineRatios = (0 until curLines.lastIndex).map { i ->
                                 (((curLines[i + 1].top - curLines[i].top) * ph) /
                                     curLines[i].fontSize.coerceAtLeast(4f)).coerceIn(0.8f, 3.0f)
@@ -686,60 +657,26 @@ class PdfEngine(private val context: Context) {
                             }
                             val medianRatio = lineRatios.sorted()[lineRatios.size / 2]
                             val medianGap = gapsPt.sorted()[gapsPt.size / 2]
-                            val bulletOrListRegex = Regex("^([•◦▪▫–—\\-*]|\\d+[.)]|\\([a-zA-Z0-9]+\\))\\s+.*")
-
-                            val mergedParas = mutableListOf<StyledParagraph>()
-                            var idx = 0
-                            while (idx < curLines.size) {
-                                val firstLb = curLines[idx]
-                                val sb = StringBuilder(firstLb.text)
-                                val accRuns = firstLb.runs.toMutableList()
-                                var endIdx = idx
-                                while (endIdx < curLines.lastIndex) {
-                                    val curLb = curLines[endIdx]
-                                    val nextLb = curLines[endIdx + 1]
-                                    val shouldMerge = detectedAlign != PdfTextAlign.CENTER &&
-                                        gapsPt[endIdx] <= medianGap + 1.5f &&
-                                        curLb.right >= r.right - 0.055f &&
-                                        kotlin.math.abs(nextLb.left - r.left) <= 0.025f &&
-                                        !bulletOrListRegex.matches(nextLb.text.trimStart()) &&
-                                        kotlin.math.abs(nextLb.fontSize - curLb.fontSize) <= 1.5f
-                                    if (!shouldMerge) break
-                                    if (sb.isNotEmpty() && !sb.last().isWhitespace()) sb.append(' ')
-                                    if (accRuns.isNotEmpty()) {
-                                        val lastRun = accRuns.removeAt(accRuns.lastIndex)
-                                        val sepText = if (lastRun.text.endsWith(" ")) lastRun.text else "${lastRun.text} "
-                                        accRuns.add(lastRun.copy(text = sepText))
-                                    }
-                                    sb.append(nextLb.text)
-                                    accRuns.addAll(nextLb.runs)
-                                    endIdx++
-                                }
-                                val extraPara = if (endIdx < curLines.lastIndex) {
-                                    (gapsPt[endIdx] - medianGap).takeIf { it > 1.5f } ?: 0f
+                            curLines.mapIndexed { idx, lb ->
+                                val extraPara = if (idx < curLines.lastIndex) {
+                                    (gapsPt[idx] - medianGap).takeIf { it > 1.5f } ?: 0f
                                 } else 0f
-                                mergedParas.add(
-                                    StyledParagraph(
-                                        sb.toString(),
-                                        firstLb.style.copy(
-                                            alignment = detectedAlign,
-                                            lineSpacing = medianRatio,
-                                            paragraphSpacingPt = extraPara
-                                        ),
-                                        runs = accRuns.map { run ->
-                                            run.copy(
-                                                style = run.style.copy(
-                                                    alignment = detectedAlign,
-                                                    lineSpacing = medianRatio,
-                                                    paragraphSpacingPt = extraPara
-                                                )
+                                StyledParagraph(
+                                    lb.text,
+                                    lb.style.copy(
+                                        lineSpacing = medianRatio,
+                                        paragraphSpacingPt = extraPara
+                                    ),
+                                    runs = lb.runs.map { r ->
+                                        r.copy(
+                                            style = r.style.copy(
+                                                lineSpacing = medianRatio,
+                                                paragraphSpacingPt = extraPara
                                             )
-                                        }
-                                    )
+                                        )
+                                    }
                                 )
-                                idx = endIdx + 1
                             }
-                            mergedParas
                         } else {
                             curLines.map {
                                 StyledParagraph(
@@ -763,7 +700,7 @@ class PdfEngine(private val context: Context) {
                                     (r.right + padX).coerceIn(0f, 1f),
                                     (r.bottom + padY).coerceIn(0f, 1f)
                                 ),
-                                text = paras.joinToString("\n") { it.text },
+                                text = curLines.joinToString("\n") { it.text },
                                 fontSizePt = grp.fontSize,
                                 pageWidthPt = pw,
                                 initialParagraphs = paras,

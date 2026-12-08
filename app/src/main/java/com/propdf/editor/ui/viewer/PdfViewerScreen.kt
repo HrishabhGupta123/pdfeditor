@@ -7578,175 +7578,176 @@ private fun PdfPageCanvasItem(
                         }
                         .pointerInput(activeTool) {
                             val handleHitRadiusPx = with(pageDensity) { 26.dp.toPx() }
+                            val moveMarginPx = with(pageDensity) { 14.dp.toPx() }
                             val moveModeMarginPx = with(pageDensity) { 28.dp.toPx() }
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val start = down.position
-                                val bwPx = boxSize.width.coerceAtLeast(1).toFloat()
-                                val bhPx = boxSize.height.coerceAtLeast(1).toFloat()
+                            detectDragGestures(
+                                onDragStart = { start ->
+                                    val bwPx = boxSize.width.coerceAtLeast(1).toFloat()
+                                    val bhPx = boxSize.height.coerceAtLeast(1).toFloat()
 
-                                var hitGroupBlock: PdfTextBlock? = null
-                                var hitGroupBounds: RectF? = null
-                                var hitSingleBlock: PdfTextBlock? = null
-                                var hitMode = DragMode.NONE
-                                var hitRect: RectF? = null
+                                    if (currentIsMoveMode && currentMultiSelectedIds.size > 1) {
+                                        val groupBlocks = currentTextBlocks.filter {
+                                            it.id in currentMultiSelectedIds && !isBlockDeleted(it)
+                                        }
+                                        val touched = groupBlocks.firstOrNull { b ->
+                                            val br = baseRectFor(b)
+                                            start.x in (br.left * bwPx - moveModeMarginPx)..(br.right * bwPx + moveModeMarginPx) &&
+                                                start.y in (br.top * bhPx - moveModeMarginPx)..(br.bottom * bhPx + moveModeMarginPx)
+                                        }
+                                        if (touched != null) {
+                                            val minL = groupBlocks.minOf { baseRectFor(it).left }
+                                            val minT = groupBlocks.minOf { baseRectFor(it).top }
+                                            val maxR = groupBlocks.maxOf { baseRectFor(it).right }
+                                            val maxB = groupBlocks.maxOf { baseRectFor(it).bottom }
+                                            activeDragMode = DragMode.MOVE
+                                            activeDragBlock = touched
+                                            dragGroupBounds = RectF(minL, minT, maxR, maxB)
+                                            dragGroupOffset = Offset.Zero
+                                            dragInitialRect = null
+                                            dragCurrentRect = null
+                                            pushedDragUndo = false
+                                        }
+                                        return@detectDragGestures
+                                    }
 
-                                if (currentIsMoveMode && currentMultiSelectedIds.size > 1) {
-                                    val groupBlocks = currentTextBlocks.filter {
-                                        it.id in currentMultiSelectedIds && !isBlockDeleted(it)
-                                    }
-                                    val touched = groupBlocks.firstOrNull { b ->
-                                        val br = baseRectFor(b)
-                                        start.x in (br.left * bwPx - moveModeMarginPx)..(br.right * bwPx + moveModeMarginPx) &&
-                                            start.y in (br.top * bhPx - moveModeMarginPx)..(br.bottom * bhPx + moveModeMarginPx)
-                                    }
-                                    if (touched != null) {
-                                        hitGroupBlock = touched
-                                        hitGroupBounds = RectF(
-                                            groupBlocks.minOf { baseRectFor(it).left },
-                                            groupBlocks.minOf { baseRectFor(it).top },
-                                            groupBlocks.maxOf { baseRectFor(it).right },
-                                            groupBlocks.maxOf { baseRectFor(it).bottom }
-                                        )
-                                        hitMode = DragMode.MOVE
-                                    }
-                                } else {
                                     val sel = currentTextBlocks.firstOrNull { it.id == currentSelectedBlockId && !isBlockDeleted(it) }
-                                    if (sel != null) {
-                                        val r = effectiveRectFor(sel)
-                                        val leftPx = r.left * bwPx
-                                        val topPx = r.top * bhPx
-                                        val rightPx = r.right * bwPx
-                                        val bottomPx = r.bottom * bhPx
-                                        val cxPx = (leftPx + rightPx) / 2f
-                                        val cyPx = (topPx + bottomPx) / 2f
-                                        val handleCandidates = listOf(
-                                            DragMode.TL to Offset(leftPx, topPx),
-                                            DragMode.TC to Offset(cxPx, topPx),
-                                            DragMode.TR to Offset(rightPx, topPx),
-                                            DragMode.ML to Offset(leftPx, cyPx),
-                                            DragMode.MR to Offset(rightPx, cyPx),
-                                            DragMode.BL to Offset(leftPx, bottomPx),
-                                            DragMode.BC to Offset(cxPx, bottomPx),
-                                            DragMode.BR to Offset(rightPx, bottomPx)
-                                        )
-                                        val nearestHandle = handleCandidates.minByOrNull { (_, hp) ->
-                                            kotlin.math.hypot(start.x - hp.x, start.y - hp.y)
+                                        ?: return@detectDragGestures
+                                    val r = effectiveRectFor(sel)
+                                    val leftPx = r.left * bwPx
+                                    val topPx = r.top * bhPx
+                                    val rightPx = r.right * bwPx
+                                    val bottomPx = r.bottom * bhPx
+                                    val cxPx = (leftPx + rightPx) / 2f
+                                    val cyPx = (topPx + bottomPx) / 2f
+
+                                    val handleCandidates = listOf(
+                                        DragMode.TL to Offset(leftPx, topPx),
+                                        DragMode.TC to Offset(cxPx, topPx),
+                                        DragMode.TR to Offset(rightPx, topPx),
+                                        DragMode.ML to Offset(leftPx, cyPx),
+                                        DragMode.MR to Offset(rightPx, cyPx),
+                                        DragMode.BL to Offset(leftPx, bottomPx),
+                                        DragMode.BC to Offset(cxPx, bottomPx),
+                                        DragMode.BR to Offset(rightPx, bottomPx)
+                                    )
+                                    val nearestHandle = handleCandidates.minByOrNull { (_, hp) ->
+                                        kotlin.math.hypot(start.x - hp.x, start.y - hp.y)
+                                    }
+                                    val nearestDist = nearestHandle?.let { (_, hp) ->
+                                        kotlin.math.hypot(start.x - hp.x, start.y - hp.y)
+                                    } ?: Float.MAX_VALUE
+
+                                    val activeMoveMargin = if (currentIsMoveMode) moveModeMarginPx else moveMarginPx
+                                    val mode = when {
+                                        !currentIsMoveMode && nearestHandle != null && nearestDist <= handleHitRadiusPx ->
+                                            nearestHandle.first
+                                        start.x in (leftPx - activeMoveMargin)..(rightPx + activeMoveMargin) &&
+                                            start.y in (topPx - activeMoveMargin)..(bottomPx + activeMoveMargin) ->
+                                            DragMode.MOVE
+                                        else -> DragMode.NONE
+                                    }
+                                    if (mode != DragMode.NONE) {
+                                        activeDragMode = mode
+                                        activeDragBlock = sel
+                                        dragInitialRect = RectF(r)
+                                        dragCurrentRect = RectF(r)
+                                        pushedDragUndo = false
+                                    }
+                                },
+                                onDrag = { change, dragAmount ->
+                                    if (activeDragBlock == null || activeDragMode == DragMode.NONE) return@detectDragGestures
+                                    val gOff = dragGroupOffset
+                                    val gBounds = dragGroupBounds
+                                    if (gOff != null && gBounds != null) {
+                                        change.consume()
+                                        val dx = dragAmount.x / boxSize.width.coerceAtLeast(1)
+                                        val dy = dragAmount.y / boxSize.height.coerceAtLeast(1)
+                                        val nx = (gOff.x + dx).coerceIn(-gBounds.left, 1f - gBounds.right)
+                                        val ny = (gOff.y + dy).coerceIn(-gBounds.top, 1f - gBounds.bottom)
+                                        dragGroupOffset = Offset(nx, ny)
+                                        return@detectDragGestures
+                                    }
+                                    val cur = dragCurrentRect ?: return@detectDragGestures
+                                    change.consume()
+
+                                    val dx = dragAmount.x / boxSize.width.coerceAtLeast(1)
+                                    val dy = dragAmount.y / boxSize.height.coerceAtLeast(1)
+                                    val minSize = 0.025f
+                                    val updated = RectF(cur)
+
+                                    when (activeDragMode) {
+                                        DragMode.MOVE -> {
+                                            val w = updated.width()
+                                            val h = updated.height()
+                                            updated.left = (updated.left + dx).coerceIn(0f, 1f - w)
+                                            updated.top = (updated.top + dy).coerceIn(0f, 1f - h)
+                                            updated.right = updated.left + w
+                                            updated.bottom = updated.top + h
                                         }
-                                        val nearestDist = nearestHandle?.let { (_, hp) ->
-                                            kotlin.math.hypot(start.x - hp.x, start.y - hp.y)
-                                        } ?: Float.MAX_VALUE
-                                        hitMode = when {
-                                            !currentIsMoveMode && nearestHandle != null && nearestDist <= handleHitRadiusPx ->
-                                                nearestHandle.first
-                                            currentIsMoveMode &&
-                                                start.x in (leftPx - moveModeMarginPx)..(rightPx + moveModeMarginPx) &&
-                                                start.y in (topPx - moveModeMarginPx)..(bottomPx + moveModeMarginPx) ->
-                                                DragMode.MOVE
-                                            else -> DragMode.NONE
+                                        DragMode.TL -> {
+                                            updated.left = (updated.left + dx).coerceIn(0f, updated.right - minSize)
+                                            updated.top = (updated.top + dy).coerceIn(0f, updated.bottom - minSize)
                                         }
-                                        if (hitMode != DragMode.NONE) {
-                                            hitSingleBlock = sel
-                                            hitRect = RectF(r)
+                                        DragMode.TC -> {
+                                            updated.top = (updated.top + dy).coerceIn(0f, updated.bottom - minSize)
+                                        }
+                                        DragMode.TR -> {
+                                            updated.right = (updated.right + dx).coerceIn(updated.left + minSize, 1f)
+                                            updated.top = (updated.top + dy).coerceIn(0f, updated.bottom - minSize)
+                                        }
+                                        DragMode.ML -> {
+                                            updated.left = (updated.left + dx).coerceIn(0f, updated.right - minSize)
+                                        }
+                                        DragMode.MR -> {
+                                            updated.right = (updated.right + dx).coerceIn(updated.left + minSize, 1f)
+                                        }
+                                        DragMode.BL -> {
+                                            updated.left = (updated.left + dx).coerceIn(0f, updated.right - minSize)
+                                            updated.bottom = (updated.bottom + dy).coerceIn(updated.top + minSize, 1f)
+                                        }
+                                        DragMode.BC -> {
+                                            updated.bottom = (updated.bottom + dy).coerceIn(updated.top + minSize, 1f)
+                                        }
+                                        DragMode.BR -> {
+                                            updated.right = (updated.right + dx).coerceIn(updated.left + minSize, 1f)
+                                            updated.bottom = (updated.bottom + dy).coerceIn(updated.top + minSize, 1f)
+                                        }
+                                        DragMode.NONE -> Unit
+                                    }
+                                    dragCurrentRect = updated
+                                },
+                                onDragEnd = {
+                                    val gOff = dragGroupOffset
+                                    if (gOff != null && (gOff.x != 0f || gOff.y != 0f)) {
+                                        val groupBlocks = currentTextBlocks.filter {
+                                            it.id in currentMultiSelectedIds && !isBlockDeleted(it)
+                                        }
+                                        groupBlocks.forEachIndexed { idx, b ->
+                                            val base = baseRectFor(b)
+                                            val shifted = RectF(
+                                                base.left + gOff.x,
+                                                base.top + gOff.y,
+                                                base.right + gOff.x,
+                                                base.bottom + gOff.y
+                                            )
+                                            currentOnMoveOrResizeBlock(b, shifted, idx == 0)
+                                        }
+                                    } else {
+                                        val blk = activeDragBlock
+                                        val finalRect = dragCurrentRect
+                                        if (blk != null && finalRect != null && activeDragMode != DragMode.NONE) {
+                                            currentOnMoveOrResizeBlock(blk, RectF(finalRect), true)
                                         }
                                     }
-                                }
-
-                                if (hitMode == DragMode.NONE) return@awaitEachGesture
-
-                                var dragStarted = false
-                                while (true) {
-                                    val ev = awaitPointerEvent()
-                                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (!ch.pressed) break
-                                    if ((ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                                        ch.consume()
-                                        dragStarted = true
-                                        break
-                                    }
-                                }
-                                if (!dragStarted) return@awaitEachGesture
-
-                                activeDragMode = hitMode
-                                if (hitGroupBlock != null && hitGroupBounds != null) {
-                                    activeDragBlock = hitGroupBlock
-                                    dragGroupBounds = hitGroupBounds
-                                    dragGroupOffset = Offset.Zero
+                                    activeDragMode = DragMode.NONE
+                                    activeDragBlock = null
                                     dragInitialRect = null
                                     dragCurrentRect = null
-                                } else if (hitSingleBlock != null && hitRect != null) {
-                                    activeDragBlock = hitSingleBlock
-                                    dragInitialRect = RectF(hitRect)
-                                    dragCurrentRect = RectF(hitRect)
-                                    dragGroupBounds = null
                                     dragGroupOffset = null
-                                }
-                                pushedDragUndo = false
-
-                                try {
-                                    while (true) {
-                                        val ev = awaitPointerEvent()
-                                        val change = ev.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) break
-                                        val dragAmount = change.positionChange()
-                                        change.consume()
-                                        val gOff = dragGroupOffset
-                                        val gBounds = dragGroupBounds
-                                        if (gOff != null && gBounds != null) {
-                                            val dx = dragAmount.x / boxSize.width.coerceAtLeast(1)
-                                            val dy = dragAmount.y / boxSize.height.coerceAtLeast(1)
-                                            val nx = (gOff.x + dx).coerceIn(-gBounds.left, 1f - gBounds.right)
-                                            val ny = (gOff.y + dy).coerceIn(-gBounds.top, 1f - gBounds.bottom)
-                                            dragGroupOffset = Offset(nx, ny)
-                                        } else {
-                                            val cur = dragCurrentRect ?: continue
-                                            val dx = dragAmount.x / boxSize.width.coerceAtLeast(1)
-                                            val dy = dragAmount.y / boxSize.height.coerceAtLeast(1)
-                                            val minSize = 0.025f
-                                            val updated = RectF(cur)
-                                            when (activeDragMode) {
-                                                DragMode.MOVE -> {
-                                                    val w = updated.width()
-                                                    val h = updated.height()
-                                                    updated.left = (updated.left + dx).coerceIn(0f, 1f - w)
-                                                    updated.top = (updated.top + dy).coerceIn(0f, 1f - h)
-                                                    updated.right = updated.left + w
-                                                    updated.bottom = updated.top + h
-                                                }
-                                                DragMode.TL -> {
-                                                    updated.left = (updated.left + dx).coerceIn(0f, updated.right - minSize)
-                                                    updated.top = (updated.top + dy).coerceIn(0f, updated.bottom - minSize)
-                                                }
-                                                DragMode.TC -> {
-                                                    updated.top = (updated.top + dy).coerceIn(0f, updated.bottom - minSize)
-                                                }
-                                                DragMode.TR -> {
-                                                    updated.right = (updated.right + dx).coerceIn(updated.left + minSize, 1f)
-                                                    updated.top = (updated.top + dy).coerceIn(0f, updated.bottom - minSize)
-                                                }
-                                                DragMode.ML -> {
-                                                    updated.left = (updated.left + dx).coerceIn(0f, updated.right - minSize)
-                                                }
-                                                DragMode.MR -> {
-                                                    updated.right = (updated.right + dx).coerceIn(updated.left + minSize, 1f)
-                                                }
-                                                DragMode.BL -> {
-                                                    updated.left = (updated.left + dx).coerceIn(0f, updated.right - minSize)
-                                                    updated.bottom = (updated.bottom + dy).coerceIn(updated.top + minSize, 1f)
-                                                }
-                                                DragMode.BC -> {
-                                                    updated.bottom = (updated.bottom + dy).coerceIn(updated.top + minSize, 1f)
-                                                }
-                                                DragMode.BR -> {
-                                                    updated.right = (updated.right + dx).coerceIn(updated.left + minSize, 1f)
-                                                    updated.bottom = (updated.bottom + dy).coerceIn(updated.top + minSize, 1f)
-                                                }
-                                                DragMode.NONE -> Unit
-                                            }
-                                            dragCurrentRect = updated
-                                        }
-                                    }
-                                } finally {
+                                    dragGroupBounds = null
+                                    pushedDragUndo = false
+                                },
+                                onDragCancel = {
                                     val gOff = dragGroupOffset
                                     if (gOff != null && (gOff.x != 0f || gOff.y != 0f)) {
                                         val groupBlocks = currentTextBlocks.filter {
@@ -7777,7 +7778,7 @@ private fun PdfPageCanvasItem(
                                     dragGroupBounds = null
                                     pushedDragUndo = false
                                 }
-                            }
+                            )
                         }
                 } else if (activeTool == AnnotationTool.TEXT_BOX) {
                     mod.pointerInput(activeTool) {
@@ -8242,7 +8243,8 @@ private fun PdfPageCanvasItem(
                                 val st = para.style
                                 val lowerFont = st.fontName.lowercase()
                                 val assetPath = FontCatalog.findBundledAssetFont(st.fontName, st.isBold)
-                                val sysTtf = FontCatalog.findSystemFontFile(st.fontName)
+                                    ?.takeIf { !st.isBold || it.contains("Bold", ignoreCase = true) }
+                                val sysTtf = if (!st.isBold) FontCatalog.findSystemFontFile(st.fontName) else null
                                 val baseFamily = (if (assetPath != null) {
                                     runCatching { android.graphics.Typeface.createFromAsset(pageContext.assets, assetPath) }.getOrNull()
                                 } else null) ?: (if (sysTtf != null) {
@@ -8314,7 +8316,8 @@ private fun PdfPageCanvasItem(
                                             }
                                             val rFontLower = rSt.fontName.lowercase()
                                             val rAsset = FontCatalog.findBundledAssetFont(rSt.fontName, rSt.isBold)
-                                            val rSys = FontCatalog.findSystemFontFile(rSt.fontName)
+                                                ?.takeIf { !rSt.isBold || it.contains("Bold", ignoreCase = true) }
+                                            val rSys = if (!rSt.isBold) FontCatalog.findSystemFontFile(rSt.fontName) else null
                                             val rBase = (if (rAsset != null) runCatching { android.graphics.Typeface.createFromAsset(pageContext.assets, rAsset) }.getOrNull() else null)
                                                 ?: (if (rSys != null) runCatching { android.graphics.Typeface.createFromFile(rSys) }.getOrNull() else null)
                                                 ?: when {
@@ -8855,7 +8858,8 @@ private fun PdfPageCanvasItem(
             fun resolveTypeface(pSt: ParagraphStyle): android.graphics.Typeface {
                 val pLower = pSt.fontName.lowercase()
                 val pAsset = FontCatalog.findBundledAssetFont(pSt.fontName, pSt.isBold)
-                val pSysTtf = FontCatalog.findSystemFontFile(pSt.fontName)
+                    ?.takeIf { !pSt.isBold || it.contains("Bold", ignoreCase = true) }
+                val pSysTtf = if (!pSt.isBold) FontCatalog.findSystemFontFile(pSt.fontName) else null
                 val baseFamily = (if (pAsset != null) {
                     runCatching { android.graphics.Typeface.createFromAsset(pageContext.assets, pAsset) }.getOrNull()
                 } else null) ?: (if (pSysTtf != null) {
@@ -8926,7 +8930,7 @@ private fun PdfPageCanvasItem(
             }
 
             var tfv by remember(inlineBlock.id) {
-                mutableStateOf(TextFieldValue(annotatedText, TextRange(0, annotatedText.length)))
+                mutableStateOf(TextFieldValue(annotatedText, TextRange(annotatedText.length)))
             }
             if (tfv.annotatedString != annotatedText) {
                 tfv = tfv.copy(
@@ -8940,14 +8944,7 @@ private fun PdfPageCanvasItem(
 
             val focusRequester = remember(inlineBlock.id) { FocusRequester() }
             LaunchedEffect(inlineBlock.id, isInlineEditing) {
-                if (st.alignment != PdfTextAlign.JUSTIFY || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) {
-                    runCatching { focusRequester.requestFocus() }
-                }
-                if (isInlineEditing && pendingDoubleTapPosNorm == null) {
-                    val fullRange = TextRange(0, annotatedText.length)
-                    tfv = tfv.copy(selection = fullRange)
-                    onInlineSelectionChange(fullRange)
-                }
+                focusRequester.requestFocus()
             }
             LaunchedEffect(currentText) {
                 if (tfv.text != currentText) {
@@ -8970,146 +8967,7 @@ private fun PdfPageCanvasItem(
                 backgroundColor = Color(0xFF2563EB).copy(alpha = 0.25f)
             )
             CompositionLocalProvider(LocalTextSelectionColors provides selectionColors) {
-                if (st.alignment == PdfTextAlign.JUSTIFY && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    val curOnTextChange by rememberUpdatedState(onInlineTextChange)
-                    val curOnSelChange by rememberUpdatedState(onInlineSelectionChange)
-                    val curInlineBlock by rememberUpdatedState(inlineBlock)
-                    val curPendingTap by rememberUpdatedState(pendingDoubleTapPosNorm)
-                    val curOnConsumeTap by rememberUpdatedState(onConsumeDoubleTapPos)
-                    val pxSize = (effectivePt * scaleFactor).coerceAtLeast(8f)
-                    val effMult = if (st.lineSpacing > 0f) st.lineSpacing.coerceIn(0.5f, 3.0f) else 1.0f
-                    val spannableInline = remember(paras, scaleFactor) {
-                        android.text.SpannableStringBuilder().apply {
-                            paras.forEachIndexed { pIdx, pItem ->
-                                val runsList = pItem.effectiveRuns()
-                                for (rItem in runsList) {
-                                    val sIdx = length
-                                    append(rItem.text)
-                                    val eIdx = length
-                                    val rSt = rItem.style
-                                    setSpan(android.text.style.ForegroundColorSpan(rSt.colorArgb), sIdx, eIdx, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                                    if (rSt.highlightColorArgb != 0) {
-                                        setSpan(android.text.style.BackgroundColorSpan(rSt.highlightColorArgb), sIdx, eIdx, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                                    }
-                                    val rTf = resolveTypeface(rSt)
-                                    val rEffPt = if (rSt.isSuperscript || rSt.isSubscript) rSt.fontSizePt * 0.58f else rSt.fontSizePt
-                                    val rPx = (rEffPt * scaleFactor).coerceAtLeast(8f)
-                                    setSpan(
-                                        object : android.text.style.MetricAffectingSpan() {
-                                            override fun updateDrawState(ds: android.text.TextPaint) {
-                                                ds.typeface = rTf
-                                                ds.textSize = rPx
-                                            }
-                                            override fun updateMeasureState(ds: android.text.TextPaint) {
-                                                ds.typeface = rTf
-                                                ds.textSize = rPx
-                                            }
-                                        },
-                                        sIdx,
-                                        eIdx,
-                                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                                    )
-                                    if (rSt.isUnderline) {
-                                        setSpan(android.text.style.UnderlineSpan(), sIdx, eIdx, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                                    }
-                                    if (rSt.isStrikethrough) {
-                                        setSpan(android.text.style.StrikethroughSpan(), sIdx, eIdx, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                                    }
-                                }
-                                if (pIdx < paras.lastIndex) append("\n")
-                            }
-                        }
-                    }
-                    var lastRenderedSpannable by remember(inlineBlock.id) {
-                        mutableStateOf<android.text.SpannableStringBuilder?>(null)
-                    }
-                    androidx.compose.ui.viewinterop.AndroidView(
-                        factory = { ctx ->
-                            var isSyncing = false
-                            object : android.widget.EditText(ctx) {
-                                override fun onSelectionChanged(selStart: Int, selEnd: Int) {
-                                    super.onSelectionChanged(selStart, selEnd)
-                                    if (!isSyncing) {
-                                        curOnSelChange(TextRange(selStart.coerceAtLeast(0), selEnd.coerceAtLeast(0)))
-                                    }
-                                }
-                            }.apply {
-                                background = null
-                                setPadding(0, 0, 0, 0)
-                                includeFontPadding = false
-                                gravity = android.view.Gravity.TOP or android.view.Gravity.START
-                                inputType = android.text.InputType.TYPE_CLASS_TEXT or
-                                    android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                                    android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                                isSingleLine = false
-                                justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
-                                setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, pxSize)
-                                typeface = resolvedTypeface
-                                setTextColor(st.colorArgb)
-                                val fm = paint.fontMetrics
-                                val natH = (fm.descent - fm.ascent).coerceAtLeast(1f)
-                                val tgtH = (pxSize * effMult).coerceAtLeast(4f)
-                                setLineSpacing(0f, (tgtH / natH).coerceIn(0.65f, 3.0f))
-                                isSyncing = true
-                                lastRenderedSpannable = spannableInline
-                                setText(spannableInline)
-                                setSelection(0, text?.length ?: 0)
-                                isSyncing = false
-                                tag = false
-                                addTextChangedListener(object : android.text.TextWatcher {
-                                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                                    override fun afterTextChanged(s: android.text.Editable?) {
-                                        if (tag == true) return
-                                        curOnTextChange(curInlineBlock, s?.toString().orEmpty())
-                                    }
-                                })
-                                post {
-                                    requestFocus()
-                                    val tapPos = curPendingTap
-                                    val l = layout
-                                    if (tapPos != null && l != null) {
-                                        val lx = ((tapPos.first - r.left) * boxSize.width.toFloat()).coerceAtLeast(0f)
-                                        val ly = ((tapPos.second - r.top) * boxSize.height.toFloat()).coerceAtLeast(0f)
-                                        val line = l.getLineForVertical(ly.toInt())
-                                        val off = l.getOffsetForHorizontal(line, lx).coerceIn(0, text?.length ?: 0)
-                                        setSelection(off, off)
-                                        curOnSelChange(TextRange(off, off))
-                                        curOnConsumeTap()
-                                    }
-                                }
-                            }
-                        },
-                        update = { et ->
-                            et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, pxSize)
-                            et.typeface = resolvedTypeface
-                            et.setTextColor(st.colorArgb)
-                            val fm = et.paint.fontMetrics
-                            val natH = (fm.descent - fm.ascent).coerceAtLeast(1f)
-                            val tgtH = (pxSize * effMult).coerceAtLeast(4f)
-                            et.setLineSpacing(0f, (tgtH / natH).coerceIn(0.65f, 3.0f))
-                            if (lastRenderedSpannable !== spannableInline) {
-                                lastRenderedSpannable = spannableInline
-                                val selS = et.selectionStart.coerceIn(0, spannableInline.length)
-                                val selE = et.selectionEnd.coerceIn(0, spannableInline.length)
-                                et.tag = true
-                                et.setText(spannableInline)
-                                et.setSelection(selS, selE)
-                                et.tag = false
-                            }
-                        },
-                        modifier = Modifier
-                            .offset { IntOffset(leftPx, topPx) }
-                            .then(sizeModifier)
-                            .background(if (st.shadingColorArgb != 0) Color(st.shadingColorArgb) else Color.Transparent)
-                            .then(
-                                if (st.hasBorder) Modifier.border(1.dp, Color(st.colorArgb))
-                                else Modifier
-                            )
-                            .padding(start = with(density) { (st.indentPt * scaleFactor).coerceAtLeast(0f).toDp() })
-                    )
-                } else {
-                    BasicTextField(
+                BasicTextField(
                     value = tfv,
                     onValueChange = { newTfv ->
                         tfv = newTfv
@@ -9142,8 +9000,7 @@ private fun PdfPageCanvasItem(
                         }
                         val newBottom = (r.top + maxOf(measuredHeightPx / boxSize.height.toFloat(), inlineBlock.rect.height()))
                             .coerceIn(r.top + 0.015f, 0.98f)
-                        if (existing != null && currentText != inlineBlock.text &&
-                            (kotlin.math.abs(newRight - r.right) > 0.002f ||
+                        if (existing != null && (kotlin.math.abs(newRight - r.right) > 0.002f ||
                             kotlin.math.abs(newBottom - r.bottom) > 0.002f)
                         ) {
                             onMoveOrResizeBlock(inlineBlock, RectF(r.left, r.top, newRight, newBottom), false)
@@ -9181,8 +9038,7 @@ private fun PdfPageCanvasItem(
                         )
                         .padding(start = with(density) { (st.indentPt * scaleFactor).coerceAtLeast(0f).toDp() })
                         .focusRequester(focusRequester)
-                    )
-                }
+                )
             }
         }
 
