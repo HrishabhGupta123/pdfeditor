@@ -8280,16 +8280,7 @@ private fun PdfPageCanvasItem(
                                 }
                                 val indentPx = (st.indentPt * scaleFactor).coerceAtLeast(0f)
                                 val availW = (rw - indentPx).coerceAtLeast(10f)
-                                val measuredParaW = tp.measureText(para.text) + 8f
-                                val maxPageW = (w - left - indentPx).coerceAtLeast(10f)
-                                val layoutWidth = if (st.alignment != PdfTextAlign.JUSTIFY &&
-                                    measuredParaW <= maxPageW &&
-                                    measuredParaW <= availW * 1.22f
-                                ) {
-                                    maxOf(availW, measuredParaW).toInt().coerceAtLeast(10)
-                                } else {
-                                    availW.toInt().coerceAtLeast(10)
-                                }
+                                val layoutWidth = availW.toInt().coerceAtLeast(10)
                                 val effLineMult = if (st.lineSpacing > 0f) st.lineSpacing.coerceIn(0.5f, 3.0f) else 1.0f
                                 val displayText: CharSequence = if (para.runs.size <= 1) {
                                     para.text
@@ -8985,22 +8976,15 @@ private fun PdfPageCanvasItem(
                             onInlineSelectionChange(newSel)
                             onConsumeDoubleTapPos()
                         }
-                        val maxLineRightPx = (0 until layoutResult.lineCount)
-                            .maxOfOrNull { layoutResult.getLineRight(it) }
-                            ?: layoutResult.size.width.toFloat()
-                        val measuredHeightPx = layoutResult.size.height.toFloat()
-                        val newRight = if (isOriginallyMultiLine) {
-                            r.right
+                        val measuredHeightPx = if (layoutResult.lineCount > 0) {
+                            layoutResult.getLineBottom(layoutResult.lineCount - 1)
                         } else {
-                            (r.left + maxOf(maxLineRightPx / boxSize.width.toFloat(), inlineBlock.rect.width()))
-                                .coerceIn(r.left + 0.02f, 0.98f)
+                            layoutResult.size.height.toFloat()
                         }
-                        val newBottom = (r.top + maxOf(measuredHeightPx / boxSize.height.toFloat(), inlineBlock.rect.height()))
+                        val newBottom = (r.top + (measuredHeightPx / boxSize.height.toFloat()) + 0.004f)
                             .coerceIn(r.top + 0.015f, 0.98f)
-                        if (existing != null && (kotlin.math.abs(newRight - r.right) > 0.002f ||
-                            kotlin.math.abs(newBottom - r.bottom) > 0.002f)
-                        ) {
-                            onMoveOrResizeBlock(inlineBlock, RectF(r.left, r.top, newRight, newBottom), false)
+                        if (existing != null && kotlin.math.abs(newBottom - r.bottom) > 0.002f) {
+                            onMoveOrResizeBlock(inlineBlock, RectF(r.left, r.top, r.right, newBottom), false)
                         }
                     },
                     textStyle = TextStyle(

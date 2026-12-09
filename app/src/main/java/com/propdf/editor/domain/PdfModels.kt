@@ -5,86 +5,205 @@ import java.io.File
 
 object FontCatalog {
     val wordAndAdobeFonts = listOf(
+        "Acumin Pro",
+        "Adobe Caslon Pro",
+        "Adobe Garamond Pro",
+        "Adobe Jenson Pro",
+        "Apple Chancery",
+        "AppleGothic",
+        "AppleMyungjo",
+        "Aptos",
+        "Aptos Display",
+        "Aptos Mono",
+        "Aptos Narrow",
+        "Aptos Serif",
         "Arial",
         "Arial Black",
         "Arial Narrow",
+        "Arial Unicode MS",
+        "Arimo",
+        "Avenir",
+        "Avenir Next",
+        "Avenir Next Condensed",
         "Bahnschrift",
         "Baskerville",
+        "Bembo",
+        "Bierstadt",
         "Bodoni MT",
         "Book Antiqua",
         "Bookman Old Style",
         "Brush Script MT",
+        "Caladea",
         "Calibri",
         "Calibri Light",
         "Cambria",
         "Cambria Math",
         "Candara",
+        "Carlito",
+        "Cascadia Code",
+        "Cascadia Mono",
         "Century",
         "Century Gothic",
+        "Century Schoolbook",
+        "Chaparral Pro",
+        "Charter",
+        "CMU Sans Serif",
+        "CMU Serif",
+        "CMU Typewriter Text",
         "Comic Sans MS",
+        "Computer Modern",
         "Consolas",
         "Constantia",
         "Copperplate Gothic",
         "Corbel",
         "Courier",
         "Courier New",
+        "Cousine",
+        "DejaVu Sans",
+        "DejaVu Sans Mono",
+        "DejaVu Serif",
         "Didot",
+        "DIN",
+        "Droid Sans",
+        "Droid Serif",
+        "Dubai",
         "EB Garamond",
+        "Ebrima",
+        "FF DIN",
         "Fira Code",
+        "Fira Sans",
         "Franklin Gothic",
         "Franklin Gothic Medium",
+        "FreeMono",
+        "FreeSans",
+        "FreeSerif",
+        "Frutiger",
         "Futura",
+        "Gabriola",
         "Garamond",
         "Geneva",
         "Georgia",
         "Gill Sans",
+        "Gotham",
         "Goudy Old Style",
+        "Grandview",
         "Helvetica",
+        "Helvetica LT Std",
         "Helvetica Neue",
+        "Hiragino Kaku Gothic Pro",
+        "Hiragino Mincho Pro",
+        "Hiragino Sans",
         "Hoefler Text",
+        "IBM Plex Mono",
+        "IBM Plex Sans",
+        "IBM Plex Serif",
         "Impact",
         "Inter",
+        "JetBrains Mono",
+        "Kepler Std",
+        "Kozuka Gothic Pro",
+        "Kozuka Mincho Pro",
+        "Latin Modern Mono",
+        "Latin Modern Roman",
+        "Latin Modern Sans",
         "Lato",
+        "Leelawadee UI",
         "Liberation Mono",
         "Liberation Sans",
         "Liberation Serif",
+        "Lithos Pro",
+        "Lora",
         "Lucida Bright",
         "Lucida Console",
         "Lucida Grande",
         "Lucida Sans",
         "Lucida Sans Unicode",
+        "Malgun Gothic",
+        "Mangal",
+        "Marker Felt",
+        "Meiryo",
         "Menlo",
         "Merriweather",
+        "Microsoft JhengHei",
         "Microsoft Sans Serif",
+        "Microsoft YaHei",
+        "MingLiU",
         "Minion Pro",
         "Monaco",
         "Montserrat",
+        "MS Gothic",
+        "MS Mincho",
+        "MS PGothic",
+        "MS PMincho",
         "Myriad Pro",
+        "Neue Haas Grotesk",
+        "New York",
+        "Nirmala UI",
+        "Noteworthy",
         "Noto Sans",
         "Noto Sans Mono",
         "Noto Serif",
+        "Nunito",
         "Open Sans",
         "Optima",
+        "Oswald",
+        "Palatino",
         "Palatino Linotype",
         "Papyrus",
         "Perpetua",
+        "PingFang SC",
+        "PingFang TC",
         "Playfair Display",
+        "Poppins",
+        "Proxima Nova",
+        "PT Sans",
+        "PT Serif",
+        "Quicksand",
+        "Raleway",
         "Roboto",
         "Rockwell",
+        "Rubik",
+        "Seaford",
         "Segoe Print",
         "Segoe Script",
         "Segoe UI",
+        "Seravek",
+        "SF Compact",
+        "SF Mono",
+        "SF Pro",
+        "SF Pro Display",
+        "SF Pro Text",
+        "SimHei",
+        "SimSun",
+        "Sitka",
+        "Sitka Display",
+        "Sitka Text",
+        "Skeena",
+        "Skia",
         "Source Code Pro",
+        "Source Sans 3",
         "Source Sans Pro",
+        "Source Serif 4",
+        "Source Serif Pro",
+        "Sylfaen",
         "Symbol",
         "Tahoma",
+        "Tenorite",
+        "Thonburi",
         "Times",
         "Times New Roman",
+        "Tinos",
+        "Trajan Pro",
         "Trebuchet MS",
         "Ubuntu",
+        "Univers",
+        "Utopia",
         "Verdana",
         "Webdings",
         "Wingdings",
+        "Work Sans",
+        "Yu Gothic",
+        "Yu Mincho",
         "Zapf Dingbats",
         "Zapfino"
     )
@@ -146,7 +265,8 @@ object FontCatalog {
             lower.contains("calibri") || lower.contains("carlito") ->
                 if (isBold) "fonts/Carlito-Bold.ttf" else "fonts/Carlito-Regular.ttf"
             lower.contains("cambria") || lower.contains("caladea") ||
-                lower.contains("georgia") || lower.contains("constantia") -> "fonts/Caladea-Regular.ttf"
+                lower.contains("georgia") || lower.contains("constantia") ||
+                lower.contains("sitka") -> "fonts/Caladea-Regular.ttf"
             lower.contains("times") || lower.contains("tinos") ||
                 lower.contains("garamond") || lower.contains("palatino") ||
                 lower.contains("book antiqua") || lower.contains("baskerville") ||
@@ -156,12 +276,23 @@ object FontCatalog {
                 lower.contains("lucida bright") || lower.contains("minion") ||
                 lower.contains("perpetua") || lower.contains("rockwell") ||
                 lower.contains("noto serif") || lower.contains("merriweather") ||
-                lower.contains("playfair") || lower.contains("liberation serif") -> "fonts/Tinos-Regular.ttf"
+                lower.contains("playfair") || lower.contains("liberation serif") ||
+                lower.contains("aptos serif") || lower.contains("source serif") ||
+                lower.contains("ibm plex serif") || lower.contains("pt serif") ||
+                lower.contains("dejavu serif") || lower.contains("droid serif") ||
+                lower.contains("freeserif") || lower.contains("computer modern") ||
+                lower.contains("cmu serif") || lower.contains("latin modern roman") ||
+                lower.contains("charter") || lower.contains("new york") ||
+                lower.contains("caslon") || lower.contains("jenson") ||
+                lower.contains("bembo") || lower.contains("chaparral") ||
+                lower.contains("kepler") || lower.contains("utopia") ||
+                lower.contains("trajan") || lower.contains("lora") -> "fonts/Tinos-Regular.ttf"
             lower.contains("courier") || lower.contains("consolas") ||
                 lower.contains("cousine") || lower.contains("mono") ||
-                lower.contains("fira") || lower.contains("source code") ||
+                lower.contains("fira code") || lower.contains("source code") ||
                 lower.contains("menlo") || lower.contains("monaco") ||
-                lower.contains("lucida console") -> "fonts/Cousine-Regular.ttf"
+                lower.contains("lucida console") || lower.contains("cascadia") ||
+                lower.contains("jetbrains") || lower.contains("typewriter") -> "fonts/Cousine-Regular.ttf"
             lower.contains("arial") || lower.contains("helvetica") ||
                 lower.contains("arimo") || lower.contains("segoe") ||
                 lower.contains("roboto") || lower.contains("noto sans") ||
@@ -176,10 +307,60 @@ object FontCatalog {
                 lower.contains("gill sans") || lower.contains("optima") ||
                 lower.contains("impact") || lower.contains("tahoma") ||
                 lower.contains("verdana") || lower.contains("trebuchet") ||
-                lower.contains("candara") || lower.contains("corbel") -> "fonts/Arimo-Regular.ttf"
+                lower.contains("candara") || lower.contains("corbel") ||
+                lower.contains("aptos") || lower.contains("bierstadt") ||
+                lower.contains("grandview") || lower.contains("seaford") ||
+                lower.contains("skeena") || lower.contains("tenorite") ||
+                lower.contains("sf pro") || lower.contains("sf compact") ||
+                lower.contains("avenir") || lower.contains("proxima") ||
+                lower.contains("gotham") || lower.contains("frutiger") ||
+                lower.contains("univers") || lower.contains("din") ||
+                lower.contains("acumin") || lower.contains("neue haas") ||
+                lower.contains("poppins") || lower.contains("raleway") ||
+                lower.contains("rubik") || lower.contains("nunito") ||
+                lower.contains("work sans") || lower.contains("quicksand") ||
+                lower.contains("oswald") || lower.contains("montserrat") ||
+                lower.contains("ubuntu") || lower.contains("dubai") ||
+                lower.contains("ebrima") || lower.contains("nirmala") ||
+                lower.contains("ibm plex sans") || lower.contains("dejavu sans") ||
+                lower.contains("droid sans") || lower.contains("freesans") ||
+                lower.contains("pt sans") || lower.contains("fira sans") -> "fonts/Arimo-Regular.ttf"
             else -> null
         }
     }
+
+    private val fontAliases = mapOf(
+        "timesnewroman" to "Times New Roman",
+        "timesnewromanps" to "Times New Roman",
+        "timesroman" to "Times",
+        "arialunicode" to "Arial Unicode MS",
+        "arialunicodems" to "Arial Unicode MS",
+        "couriernewps" to "Courier New",
+        "sfns" to "SF Pro",
+        "sfnsdisplay" to "SF Pro Display",
+        "sfnstext" to "SF Pro Text",
+        "sfuitext" to "SF Pro Text",
+        "sfuidisplay" to "SF Pro Display",
+        "sfprotext" to "SF Pro Text",
+        "sfprodisplay" to "SF Pro Display",
+        "sfmono" to "SF Mono",
+        "helveticaneue" to "Helvetica Neue",
+        "myriadpro" to "Myriad Pro",
+        "minionpro" to "Minion Pro",
+        "proximanova" to "Proxima Nova",
+        "microsoftyahei" to "Microsoft YaHei",
+        "microsoftjhenghei" to "Microsoft JhengHei",
+        "malgungothic" to "Malgun Gothic",
+        "yugothic" to "Yu Gothic",
+        "yumincho" to "Yu Mincho",
+        "msgothic" to "MS Gothic",
+        "msmincho" to "MS Mincho",
+        "mspgothic" to "MS PGothic",
+        "mspmincho" to "MS PMincho",
+        "pingfangsc" to "PingFang SC",
+        "pingfangtc" to "PingFang TC",
+        "hiraginosans" to "Hiragino Sans"
+    )
 
     fun normalizeDetectedFontName(raw: String): String {
         val baseRaw = raw.substringAfter('+', raw)
@@ -188,27 +369,38 @@ object FontCatalog {
             .replace(",", " ")
             .trim()
         if (baseRaw.isBlank()) return "Arial"
-        val baseCompact = baseRaw.replace(" ", "").replace("-", "")
-        val exactMultiWord = wordAndAdobeFonts
-            .sortedByDescending { it.length }
-            .firstOrNull {
-                it.contains(' ') && (it.equals(baseRaw, ignoreCase = true) ||
-                    baseCompact.contains(it.replace(" ", ""), ignoreCase = true))
-            }
-        if (exactMultiWord != null) return exactMultiWord
+
+        val baseCompactLower = baseRaw.lowercase().replace(" ", "").replace("-", "").replace("_", "")
+        when {
+            baseCompactLower.startsWith("cmr") || baseCompactLower.startsWith("cmbx") ||
+                baseCompactLower.startsWith("cmti") || baseCompactLower.startsWith("cmsl") ||
+                baseCompactLower.startsWith("cmss") || baseCompactLower.startsWith("cmtt") -> return "Computer Modern"
+            baseCompactLower.startsWith("lmroman") -> return "Latin Modern Roman"
+            baseCompactLower.startsWith("lmsans") -> return "Latin Modern Sans"
+            baseCompactLower.startsWith("lmmono") -> return "Latin Modern Mono"
+        }
 
         val stripped = baseRaw
-            .replace(Regex("[-,](BoldItalic|BoldOblique|ExtraBold|SemiBold|Semibold|DemiBold|Medium|Light|Thin|Heavy|Black|Bold|Italic|Oblique|Regular)$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("[-,_](BoldItalic|BoldOblique|SemiBoldItalic|DemiBoldItalic|ExtraBold|UltraBold|SemiBold|Semibold|DemiBold|Medium|Light|ExtraLight|UltraLight|Thin|Heavy|Black|Bold|Italic|Oblique|Slanted|Regular|Roman|Book|Normal|BdIt|Bd|It|Obl|Std|Pro|LT|PS|W[0-9]|[1-9]00)+$", RegexOption.IGNORE_CASE), "")
             .trim()
         if (stripped.isBlank()) return "Arial"
-        val compact = stripped.replace(" ", "").replace("-", "")
-        val match = wordAndAdobeFonts
+
+        val strippedCompact = stripped.lowercase().replace(" ", "").replace("-", "").replace("_", "")
+        fontAliases[strippedCompact]?.let { return it }
+
+        val exactMatch = wordAndAdobeFonts.firstOrNull {
+            it.equals(stripped, ignoreCase = true) ||
+                it.replace(" ", "").equals(strippedCompact, ignoreCase = true)
+        }
+        if (exactMatch != null) return exactMatch
+
+        val containsMatch = wordAndAdobeFonts
             .sortedByDescending { it.length }
             .firstOrNull {
-                it.equals(stripped, ignoreCase = true) ||
-                    compact.contains(it.replace(" ", ""), ignoreCase = true)
+                val k = it.replace(" ", "")
+                k.length >= 5 && strippedCompact.contains(k, ignoreCase = true)
             }
-        return match ?: stripped
+        return containsMatch ?: stripped
     }
 }
 

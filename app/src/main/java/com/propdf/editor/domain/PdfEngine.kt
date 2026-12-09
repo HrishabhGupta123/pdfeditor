@@ -349,15 +349,32 @@ class PdfEngine(private val context: Context) {
                                         val tpFdBold = tpFd != null && (tpFd.isForceBold || tpFd.fontWeight >= 600f)
                                         val fdName = tpFd?.fontName.orEmpty()
                                         val fdFamily = tpFd?.fontFamily.orEmpty()
-                                        fun hasBoldToken(s: String): Boolean =
-                                            s.contains("bold", ignoreCase = true) ||
-                                                s.contains("black", ignoreCase = true) ||
-                                                s.contains("heavy", ignoreCase = true) ||
-                                                s.contains("semibold", ignoreCase = true) ||
-                                                s.contains("demi", ignoreCase = true) ||
-                                                s.contains("extrabold", ignoreCase = true) ||
-                                                s.contains("ultrabold", ignoreCase = true) ||
-                                                s.contains("cmbx", ignoreCase = true)
+                                        fun hasBoldToken(s: String): Boolean {
+                                            if (s.isBlank()) return false
+                                            val l = s.lowercase()
+                                            return l.contains("bold") ||
+                                                l.contains("black") ||
+                                                l.contains("heavy") ||
+                                                l.contains("semibold") ||
+                                                l.contains("demi") ||
+                                                l.contains("extrabold") ||
+                                                l.contains("ultrabold") ||
+                                                l.contains("cmbx") ||
+                                                l.contains("cmb1") ||
+                                                l.endsWith("-bd") ||
+                                                l.endsWith("_bd") ||
+                                                l.contains("-bd-") ||
+                                                l.contains("bdit") ||
+                                                l.contains("bdmt") ||
+                                                l.contains("-w6") ||
+                                                l.contains("-w7") ||
+                                                l.contains("-w8") ||
+                                                l.contains("-w9") ||
+                                                l.contains("-600") ||
+                                                l.contains("-700") ||
+                                                l.contains("-800") ||
+                                                l.contains("-900")
+                                        }
                                         val tpBold = hasBoldToken(cleanName) ||
                                             hasBoldToken(fdName) ||
                                             hasBoldToken(fdFamily) ||
@@ -365,10 +382,23 @@ class PdfEngine(private val context: Context) {
                                             posFauxBold[tp] == true
                                         if (tpBold) boldVotes++
                                         val tpShear = runCatching { kotlin.math.abs(tp.textMatrix.shearX) }.getOrDefault(0f)
-                                        val tpItalic = cleanName.contains("italic", ignoreCase = true) ||
-                                            cleanName.contains("oblique", ignoreCase = true) ||
-                                            cleanName.contains("slant", ignoreCase = true) ||
-                                            cleanName.contains("cmti", ignoreCase = true) ||
+                                        fun hasItalicToken(s: String): Boolean {
+                                            if (s.isBlank()) return false
+                                            val l = s.lowercase()
+                                            return l.contains("italic") ||
+                                                l.contains("oblique") ||
+                                                l.contains("slant") ||
+                                                l.contains("cursive") ||
+                                                l.contains("cmti") ||
+                                                l.contains("cmsl") ||
+                                                l.endsWith("-it") ||
+                                                l.endsWith("_it") ||
+                                                l.contains("itmt") ||
+                                                l.contains("bdit")
+                                        }
+                                        val tpItalic = hasItalicToken(cleanName) ||
+                                            hasItalicToken(fdName) ||
+                                            hasItalicToken(fdFamily) ||
                                             (tpFd != null && (tpFd.italicAngle != 0f || tpFd.isItalic)) ||
                                             tpShear > 0.08f
                                         if (tpItalic) italicVotes++
@@ -389,7 +419,7 @@ class PdfEngine(private val context: Context) {
                                             else -> (tp.heightDir * 1.9f).coerceIn(4f, 144f)
                                         }
                                         val ctmY = posCtmY[tp] ?: 1f
-                                        val visualPt = if (ctmY in 0.2f..0.98f && kotlin.math.abs(rawPt - tp.fontSize) < 1f) {
+                                        val visualPt = if (ctmY in 0.2f..0.98f && tp.heightDir > 1f && rawPt > tp.heightDir * 1.65f) {
                                             (rawPt * ctmY).coerceIn(4f, 144f)
                                         } else {
                                             rawPt
@@ -656,34 +686,57 @@ class PdfEngine(private val context: Context) {
                             }
                             val medianRatio = lineRatios.sorted()[lineRatios.size / 2]
                             val medianGap = gapsPt.sorted()[gapsPt.size / 2]
-                            curLines.mapIndexed { idx, lb ->
+                            val blockW = r.width().coerceAtLeast(0.01f)
+                            val bulletOrNumRegex = Regex("^([•\\-*▪○]|\\d+[.)])\\s*.*")
+                            val merged = mutableListOf<StyledParagraph>()
+                            var curText = StringBuilder()
+                            var curRuns = mutableListOf<StyledRun>()
+                            var curStyle: ParagraphStyle? = null
+                            for (idx in curLines.indices) {
+                                val lb = curLines[idx]
                                 val extraPara = if (idx < curLines.lastIndex) {
                                     (gapsPt[idx] - medianGap).takeIf { it > 1.5f } ?: 0f
                                 } else 0f
-                                StyledParagraph(
-                                    lb.text,
-                                    lb.style.copy(
-                                        lineSpacing = medianRatio,
-                                        paragraphSpacingPt = extraPara
-                                    ),
-                                    runs = lb.runs.map { r ->
-                                        r.copy(
-                                            style = r.style.copy(
-                                                lineSpacing = medianRatio,
-                                                paragraphSpacingPt = extraPara
-                                            )
+                                val lineRuns = lb.runs.map { run ->
+                                    run.copy(
+                                        style = run.style.copy(
+                                            lineSpacing = medianRatio,
+                                            paragraphSpacingPt = extraPara
                                         )
-                                    }
-                                )
+                                    )
+                                }
+                                if (curStyle == null) {
+                                    curText.append(lb.text)
+                                    curRuns.addAll(lineRuns)
+                                    curStyle = lb.style.copy(lineSpacing = medianRatio, paragraphSpacingPt = extraPara)
+                                } else {
+                                    curText.append(" ").append(lb.text)
+                                    val spaceStyle = curRuns.lastOrNull()?.style ?: curStyle
+                                    curRuns.add(StyledRun(" ", spaceStyle))
+                                    curRuns.addAll(lineRuns)
+                                    curStyle = curStyle.copy(paragraphSpacingPt = extraPara)
+                                }
+                                val nextLine = curLines.getOrNull(idx + 1)
+                                val isSoftWrap = nextLine != null &&
+                                    extraPara == 0f &&
+                                    (lb.right - r.left) >= blockW * 0.78f &&
+                                    !bulletOrNumRegex.matches(nextLine.text.trimStart())
+                                if (!isSoftWrap) {
+                                    merged.add(StyledParagraph(curText.toString(), curStyle, runs = curRuns))
+                                    curText = StringBuilder()
+                                    curRuns = mutableListOf()
+                                    curStyle = null
+                                }
                             }
+                            merged
                         } else {
                             curLines.map {
                                 StyledParagraph(
                                     it.text,
                                     it.style.copy(lineSpacing = 0f, paragraphSpacingPt = 0f),
-                                    runs = it.runs.map { r ->
-                                        r.copy(
-                                            style = r.style.copy(lineSpacing = 0f, paragraphSpacingPt = 0f)
+                                    runs = it.runs.map { run ->
+                                        run.copy(
+                                            style = run.style.copy(lineSpacing = 0f, paragraphSpacingPt = 0f)
                                         )
                                     }
                                 )
@@ -699,7 +752,7 @@ class PdfEngine(private val context: Context) {
                                     (r.right + padX).coerceIn(0f, 1f),
                                     (r.bottom + padY).coerceIn(0f, 1f)
                                 ),
-                                text = curLines.joinToString("\n") { it.text },
+                                text = paras.joinToString("\n") { it.text },
                                 fontSizePt = grp.fontSize,
                                 pageWidthPt = pw,
                                 initialParagraphs = paras,
