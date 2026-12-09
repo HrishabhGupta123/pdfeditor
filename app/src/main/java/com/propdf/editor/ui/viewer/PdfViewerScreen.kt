@@ -2649,6 +2649,16 @@ fun PdfViewerScreen(
                         translationY = panOffset.y
                     }
             ) {
+                LaunchedEffect(isInlineEditing, state.selectedBlockId) {
+                    if (isInlineEditing && zoomScale > 1.05f) {
+                        val blk = selectedBlock
+                        if (blk != null) {
+                            val blockCenterY = (blk.rect.top + blk.rect.bottom) * 0.5f
+                            val desiredY = (0.25f - blockCenterY) * viewportSize.height * zoomScale
+                            panOffset = clampPan(Offset(panOffset.x, desiredY), zoomScale)
+                        }
+                    }
+                }
                 when (state.viewMode) {
                     PdfViewMode.CONTINUOUS -> {
                         LaunchedEffect(listState) {
@@ -8163,8 +8173,9 @@ private fun PdfPageCanvasItem(
                                 Offset(left, top + bh),
                                 Offset(left + bw, top + bh)
                             ).forEach { hp ->
-                                drawCircle(Color.White, radius = 10f, center = hp)
-                                drawCircle(blue, radius = 10f, center = hp, style = Stroke(width = 3f))
+                                val zScale = zoomScale.coerceAtLeast(1f)
+                                drawCircle(Color.White, radius = 10f / zScale, center = hp)
+                                drawCircle(blue, radius = 10f / zScale, center = hp, style = Stroke(width = 3f / zScale))
                             }
                         }
                     }
@@ -8351,24 +8362,16 @@ private fun PdfPageCanvasItem(
                                         }
                                     }
                                 }
-                                val fm = tp.fontMetrics
-                                val naturalLineH = (fm.descent - fm.ascent).coerceAtLeast(1f)
-                                val targetLineH = (tp.textSize * effLineMult).coerceAtLeast(4f)
-                                val spacingMult = (targetLineH / naturalLineH).coerceIn(0.65f, 3.0f)
                                 val layoutBuilder = android.text.StaticLayout.Builder
                                     .obtain(displayText, 0, displayText.length, tp, layoutWidth)
                                     .setAlignment(align)
                                     .setIncludePad(false)
-                                    .setLineSpacing(0f, spacingMult)
+                                    .setLineSpacing(0f, effLineMult)
                                 if (st.alignment == PdfTextAlign.JUSTIFY && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                                     layoutBuilder.setJustificationMode(android.text.Layout.JUSTIFICATION_MODE_INTER_WORD)
                                 }
                                 val layout = layoutBuilder.build()
-                                val advanceH = if (layout.lineCount == 1) {
-                                    targetLineH
-                                } else {
-                                    layout.height.toFloat()
-                                }.coerceAtLeast(4f)
+                                val advanceH = (layout.height.toFloat() + (st.paragraphSpacingPt * scaleFactor)).coerceAtLeast(4f)
                                 Triple(layout, indentPx, st.highlightColorArgb) to advanceH
                             }
                         }
@@ -8586,8 +8589,9 @@ private fun PdfPageCanvasItem(
                                 Offset(left, top + bh), Offset(left + bw / 2f, top + bh), Offset(left + bw, top + bh)
                             )
                             for (hp in handles) {
-                                drawCircle(Color.White, radius = 10f, center = hp)
-                                drawCircle(blue, radius = 10f, center = hp, style = Stroke(width = 3f))
+                                val zScale = zoomScale.coerceAtLeast(1f)
+                                drawCircle(Color.White, radius = 10f / zScale, center = hp)
+                                drawCircle(blue, radius = 10f / zScale, center = hp, style = Stroke(width = 3f / zScale))
                             }
                         }
                     } else if (obj.id in multiSelectedObjectIds) {
@@ -8629,8 +8633,9 @@ private fun PdfPageCanvasItem(
                                 Offset(left + bw, top + bh)
                             )
                             for (hp in handles) {
-                                drawCircle(Color.White, radius = 10f, center = hp)
-                                drawCircle(blue, radius = 10f, center = hp, style = Stroke(width = 3f))
+                                val zScale = zoomScale.coerceAtLeast(1f)
+                                drawCircle(Color.White, radius = 10f / zScale, center = hp)
+                                drawCircle(blue, radius = 10f / zScale, center = hp, style = Stroke(width = 3f / zScale))
                             }
                         }
                     } else if (block.id in multiSelectedBlockIds) {
@@ -8934,22 +8939,11 @@ private fun PdfPageCanvasItem(
             LaunchedEffect(inlineBlock.id, isInlineEditing) {
                 focusRequester.requestFocus()
             }
-            LaunchedEffect(currentText) {
-                if (tfv.text != currentText) {
-                    tfv = TextFieldValue(annotatedText, TextRange(annotatedText.length))
-                }
-            }
 
             val maxAvailDp = with(density) { (0.98f * boxSize.width - leftPx).coerceAtLeast(48f).toDp() }
-            val sizeModifier = if (isOriginallyMultiLine) {
-                Modifier
-                    .width(widthDp.coerceAtMost(maxAvailDp))
-                    .heightIn(min = origHeightDp)
-            } else {
-                Modifier
-                    .widthIn(min = origWidthDp.coerceAtMost(maxAvailDp), max = maxAvailDp)
-                    .heightIn(min = origHeightDp)
-            }
+            val sizeModifier = Modifier
+                .width(widthDp.coerceAtMost(maxAvailDp))
+                .heightIn(min = origHeightDp)
             val selectionColors = TextSelectionColors(
                 handleColor = if (zoomScale > 1.05f) Color.Transparent else Color(0xFF2563EB),
                 backgroundColor = Color(0xFF2563EB).copy(alpha = 0.25f)
