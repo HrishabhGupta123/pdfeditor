@@ -748,6 +748,10 @@ fun PdfViewerScreen(
                                 tint = if (showBack) Color.White else ActiveAccent
                             )
                         }
+                    } else if (showEditSheet) {
+                        IconButton(onClick = { showEditSheet = false }) {
+                            Icon(Icons.Default.Check, contentDescription = "Done Edit PDF", tint = ActiveAccent)
+                        }
                     } else if (state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT) {
                         IconButton(onClick = {
                             if (isInlineEditing && selectedBlock != null) {
@@ -758,8 +762,9 @@ fun PdfViewerScreen(
                             multiSelectedBlockIds = emptySet()
                             viewModel.selectTextBlock(null)
                             viewModel.setTool(AnnotationTool.NONE)
+                            showEditSheet = true
                         }) {
-                            Icon(Icons.Default.Check, contentDescription = "Done Edit PDF", tint = ActiveAccent)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Edit PDF", tint = Color.White)
                         }
                     } else if (state.activeTool == AnnotationTool.EDIT_OBJECTS || (showHeaderFooterBar && selectedObject != null)) {
                         IconButton(onClick = {
@@ -768,16 +773,18 @@ fun PdfViewerScreen(
                             multiSelectedObjectIds = emptySet()
                             viewModel.selectGraphicObject(null)
                             viewModel.setTool(AnnotationTool.NONE)
+                            if (!showHeaderFooterBar) showEditSheet = true
                         }) {
-                            Icon(Icons.Default.Check, contentDescription = "Done Edit Objects", tint = ActiveAccent)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Edit PDF", tint = Color.White)
                         }
                     } else if (state.activeTool == AnnotationTool.EDIT_TABLES) {
                         IconButton(onClick = {
                             editingTable = null
                             movingTable = null
                             viewModel.setTool(AnnotationTool.NONE)
+                            showEditSheet = true
                         }) {
-                            Icon(Icons.Default.Check, contentDescription = "Done Edit Tables", tint = ActiveAccent)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Edit PDF", tint = Color.White)
                         }
                     } else if (state.activeTool == AnnotationTool.INK) {
                         IconButton(onClick = {
@@ -870,7 +877,8 @@ fun PdfViewerScreen(
                         state.activeTool == AnnotationTool.EDIT_TABLES ||
                         state.activeTool == AnnotationTool.INK ||
                         state.activeTool == AnnotationTool.REDACT ||
-                        state.activeTool == AnnotationTool.STICKY_NOTE
+                        state.activeTool == AnnotationTool.STICKY_NOTE ||
+                        showEditSheet
                     Text(
                         text = when {
                             selectedImageOverlay != null -> if (selectedImageOverlay.isSignature) "Edit Signature" else "Edit Picture"
@@ -895,6 +903,7 @@ fun PdfViewerScreen(
                             state.activeTool == AnnotationTool.INK -> "Draw"
                             state.activeTool == AnnotationTool.REDACT -> "Redact Sensitive"
                             state.activeTool == AnnotationTool.STICKY_NOTE -> "Note"
+                            showEditSheet -> "Edit PDF"
                             else -> state.fileName.ifBlank { "" }
                         },
                         maxLines = 1,
@@ -916,7 +925,8 @@ fun PdfViewerScreen(
                         state.activeTool == AnnotationTool.EDIT_TABLES ||
                         state.activeTool == AnnotationTool.INK ||
                         state.activeTool == AnnotationTool.REDACT ||
-                        state.activeTool == AnnotationTool.STICKY_NOTE
+                        state.activeTool == AnnotationTool.STICKY_NOTE ||
+                        showEditSheet
                     IconButton(
                         onClick = { viewModel.undo() },
                         enabled = state.canUndo
@@ -957,7 +967,7 @@ fun PdfViewerScreen(
             )
         },
         bottomBar = {
-            if (state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT || (showHeaderFooterBar && selectedBlock != null)) {
+            if ((state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT && selectedBlock != null) || (showHeaderFooterBar && selectedBlock != null)) {
                 if (selectedBlock != null && isMoveMode) {
                     Surface(
                         color = BarDarkBg,
@@ -1626,6 +1636,56 @@ fun PdfViewerScreen(
                             TextButton(onClick = { showInsertTableDialog = true }) {
                                 Text("+ Add table", color = ActiveAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
+                        }
+                    }
+                }
+            } else if (state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT && selectedBlock == null) {
+                Surface(
+                    color = BarDarkBg,
+                    tonalElevation = 8.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "Tap any text box or + Add text",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 13.sp
+                        )
+                        TextButton(onClick = { viewModel.setTool(AnnotationTool.TEXT_BOX) }) {
+                            Text("+ Add text", color = ActiveAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            } else if (state.activeTool == AnnotationTool.EDIT_OBJECTS && selectedObject == null && selectedImageOverlay == null) {
+                Surface(
+                    color = BarDarkBg,
+                    tonalElevation = 8.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "Tap any object or + Add image",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 13.sp
+                        )
+                        TextButton(onClick = { imagePicker.launch("image/*") }) {
+                            Text("+ Add image", color = ActiveAccent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2664,14 +2724,17 @@ fun PdfViewerScreen(
                         LaunchedEffect(listState) {
                             snapshotFlow {
                                 val layoutInfo = listState.layoutInfo
+                                val visibleSet = layoutInfo.visibleItemsInfo.map { it.index }.toSet()
                                 val vpStart = layoutInfo.viewportStartOffset
                                 val vpEnd = layoutInfo.viewportEndOffset
-                                layoutInfo.visibleItemsInfo.maxByOrNull { item ->
+                                val best = layoutInfo.visibleItemsInfo.maxByOrNull { item ->
                                     val visibleTop = maxOf(item.offset, vpStart)
                                     val visibleBottom = minOf(item.offset + item.size, vpEnd)
                                     (visibleBottom - visibleTop).coerceAtLeast(0)
                                 }?.index
-                            }.collect { bestIndex ->
+                                best to visibleSet
+                            }.collect { (bestIndex, visibleSet) ->
+                                if (visibleSet.isNotEmpty()) viewModel.updateVisiblePages(visibleSet)
                                 if (bestIndex != null) {
                                     viewModel.setCurrentPage(bestIndex)
                                 }
@@ -3285,14 +3348,86 @@ fun PdfViewerScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 14.dp, bottom = 14.dp)
-                        .clickable { viewModel.setTool(AnnotationTool.NONE) }
+                        .clickable {
+                            val wasEditSubTool = state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT ||
+                                state.activeTool == AnnotationTool.EDIT_OBJECTS ||
+                                state.activeTool == AnnotationTool.EDIT_TABLES
+                            viewModel.setTool(AnnotationTool.NONE)
+                            if (wasEditSubTool) showEditSheet = true
+                        }
                 ) {
-                    Text(
-                        text = "${state.activeTool.name.replace('_', ' ')} (tap to exit)",
-                        color = ActiveAccent,
-                        fontSize = 12.sp,
+                    val detectingLabel = when {
+                        state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT &&
+                            !state.textBlocksByPage.containsKey(state.currentPage) -> "Detecting text..."
+                        state.activeTool == AnnotationTool.EDIT_OBJECTS &&
+                            !state.graphicObjectsByPage.containsKey(state.currentPage) -> "Detecting objects..."
+                        state.activeTool == AnnotationTool.EDIT_TABLES &&
+                            (!state.textBlocksByPage.containsKey(state.currentPage) ||
+                                !state.graphicObjectsByPage.containsKey(state.currentPage)) -> "Detecting tables..."
+                        else -> null
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                    )
+                    ) {
+                        if (detectingLabel != null) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(13.dp),
+                                strokeWidth = 1.8.dp,
+                                color = ActiveAccent
+                            )
+                            Text(
+                                text = detectingLabel,
+                                color = ActiveAccent,
+                                fontSize = 12.sp
+                            )
+                        } else {
+                            val toolLabel = if (state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT) {
+                                "EDIT TEXT"
+                            } else {
+                                state.activeTool.name.replace('_', ' ')
+                            }
+                            Text(
+                                text = "$toolLabel (tap to exit)",
+                                color = ActiveAccent,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.isBusy) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.35f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        color = Color(0xFF1E293B),
+                        shape = RoundedCornerShape(16.dp),
+                        tonalElevation = 8.dp
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.4.dp,
+                                color = ActiveAccent
+                            )
+                            Text(
+                                text = state.busyMessage ?: "Loading...",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -3599,70 +3734,54 @@ fun PdfViewerScreen(
         )
     }
 
-    // Bottom sheets for grouped toolbar actions
+    // Expandable 3-option Edit bottom bar
     if (showEditSheet) {
-        ModalBottomSheet(onDismissRequest = { showEditSheet = false }) {
-            Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                Text(
-                    "Edit PDF",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-                ListItem(
-                    headlineContent = { Text("Edit Existing Text") },
-                    supportingContent = { Text("Tap any dashed text box on the page to edit or delete") },
-                    leadingContent = { Icon(Icons.Default.Edit, null) },
-                    modifier = Modifier.clickable {
-                        showEditSheet = false
-                        viewModel.setTool(AnnotationTool.EDIT_EXISTING_TEXT)
-                    }
-                )
-                ListItem(
-                    headlineContent = { Text("Edit Objects (Boxes & Cards)") },
-                    supportingContent = { Text("Select, move, or resize background boxes & shapes") },
-                    leadingContent = { Icon(Icons.Default.GridView, null) },
-                    modifier = Modifier.clickable {
-                        showEditSheet = false
-                        viewModel.setTool(AnnotationTool.EDIT_OBJECTS)
-                    }
-                )
-                ListItem(
-                    headlineContent = { Text("Edit Tables") },
-                    supportingContent = { Text("Detect & edit table cells or insert a new table") },
-                    leadingContent = { Icon(Icons.Default.BorderAll, null) },
-                    modifier = Modifier.clickable {
-                        showEditSheet = false
-                        viewModel.setTool(AnnotationTool.EDIT_TABLES)
-                    }
-                )
-                ListItem(
-                    headlineContent = { Text("Add Text") },
-                    supportingContent = { Text("Tap anywhere on a page to insert text") },
-                    leadingContent = { Icon(Icons.Default.TextFields, null) },
-                    modifier = Modifier.clickable {
-                        showEditSheet = false
-                        viewModel.setTool(AnnotationTool.TEXT_BOX)
-                    }
-                )
-                ListItem(
-                    headlineContent = { Text("Insert Image") },
-                    supportingContent = { Text("Add a photo or logo to the current page") },
-                    leadingContent = { Icon(Icons.Default.Image, null) },
-                    modifier = Modifier.clickable {
-                        showEditSheet = false
-                        imagePicker.launch("image/*")
-                    }
-                )
-                ListItem(
-                    headlineContent = { Text("Organize Pages") },
-                    supportingContent = { Text("Reorder, rotate, delete, or insert blank pages") },
-                    leadingContent = { Icon(Icons.Default.GridView, null) },
-                    modifier = Modifier.clickable {
-                        showEditSheet = false
-                        onOpenOrganizer(state.filePath)
-                    }
-                )
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Surface(
+                color = Color(0xFF0F172A),
+                tonalElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    BottomBarItem(
+                        label = "Text",
+                        icon = Icons.Default.Edit,
+                        selected = state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT ||
+                            state.activeTool == AnnotationTool.TEXT_BOX,
+                        onClick = {
+                            showEditSheet = false
+                            viewModel.setTool(AnnotationTool.EDIT_EXISTING_TEXT)
+                        }
+                    )
+                    BottomBarItem(
+                        label = "Objects",
+                        icon = Icons.Default.GridView,
+                        selected = state.activeTool == AnnotationTool.EDIT_OBJECTS,
+                        onClick = {
+                            showEditSheet = false
+                            viewModel.setTool(AnnotationTool.EDIT_OBJECTS)
+                        }
+                    )
+                    BottomBarItem(
+                        label = "Tables",
+                        icon = Icons.Default.BorderAll,
+                        selected = state.activeTool == AnnotationTool.EDIT_TABLES,
+                        onClick = {
+                            showEditSheet = false
+                            viewModel.setTool(AnnotationTool.EDIT_TABLES)
+                        }
+                    )
+                }
             }
         }
     }
@@ -7390,9 +7509,20 @@ private fun PdfPageCanvasItem(
                                     r.width() * r.height()
                                 }
                                 currentOnSelectGraphicObject(hit)
+                                if (hit == null) {
+                                    val nx = offset.x / bwPx
+                                    val ny = offset.y / bhPx
+                                    val imgHit = currentOverlays.filterIsInstance<PdfOverlay.ImageOverlay>().lastOrNull { ov ->
+                                        val r = ov.rect
+                                        nx in (r.left - 0.02f)..(r.right + 0.02f) &&
+                                            ny in (r.top - 0.02f)..(r.bottom + 0.02f)
+                                    }
+                                    if (imgHit != null) currentOnSelectImageOverlay(imgHit.id)
+                                }
                             }
                         }
-                        .pointerInput(activeTool) {
+                        .pointerInput(activeTool, selectedObjectId, isObjectMoveMode) {
+                            if (selectedObjectId == null && !isObjectMoveMode) return@pointerInput
                             val handleHitRadiusPx = with(pageDensity) { 26.dp.toPx() }
                             val moveMarginPx = with(pageDensity) { 14.dp.toPx() }
                             val moveModeMarginPx = with(pageDensity) { 28.dp.toPx() }
@@ -7586,7 +7716,8 @@ private fun PdfPageCanvasItem(
                                 }
                             )
                         }
-                        .pointerInput(activeTool) {
+                        .pointerInput(activeTool, selectedBlockId, isMoveMode, currentMultiSelectedIds.size) {
+                            if (selectedBlockId == null && !(isMoveMode && currentMultiSelectedIds.size > 1)) return@pointerInput
                             val handleHitRadiusPx = with(pageDensity) { 26.dp.toPx() }
                             val moveMarginPx = with(pageDensity) { 14.dp.toPx() }
                             val moveModeMarginPx = with(pageDensity) { 28.dp.toPx() }
@@ -8073,6 +8204,9 @@ private fun PdfPageCanvasItem(
             }
         }
 
+        val staticLayoutCache = remember(pageIndex) {
+            HashMap<String, List<Pair<Triple<android.text.StaticLayout, Float, Int>?, Float>>>()
+        }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -8247,7 +8381,10 @@ private fun PdfPageCanvasItem(
                                 }
                             }
                         }
-                        val layouts = parasToDraw.map { para ->
+                        val cacheKey = "${overlay.blockId}_${parasToDraw.hashCode()}_${rw.toInt()}_${scaleFactor}"
+                        val layouts = staticLayoutCache.getOrPut(cacheKey) {
+                            if (staticLayoutCache.size > 16) staticLayoutCache.clear()
+                            parasToDraw.map { para ->
                             if (para.text.isEmpty()) {
                                 null to (para.style.fontSizePt * scaleFactor).coerceAtLeast(10f)
                             } else {
@@ -8374,6 +8511,7 @@ private fun PdfPageCanvasItem(
                                 val advanceH = (layout.height.toFloat() + (st.paragraphSpacingPt * scaleFactor)).coerceAtLeast(4f)
                                 Triple(layout, indentPx, st.highlightColorArgb) to advanceH
                             }
+                        }
                         }
 
                         var curY = top
@@ -9770,6 +9908,7 @@ private fun WatermarkBottomPanel(
                     }
                 }
             }
+
         }
     }
 
@@ -10299,6 +10438,7 @@ private fun LinkBottomPanel(
                     }
                 }
             }
+
         }
     }
 
@@ -10456,6 +10596,7 @@ private fun RedactBottomPanel(
                     }
                 }
             }
+
         }
     }
 }

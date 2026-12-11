@@ -512,7 +512,7 @@ class PdfEngine(private val context: Context) {
                                 if (!u.isNullOrBlank()) {
                                     if (!prevNonSpaceEndX.isNaN()) {
                                         val gap = tp.xDirAdj - prevNonSpaceEndX
-                                        val splitThreshold = maxOf(prevFontPt * 1.8f, 16f)
+                                        val splitThreshold = maxOf(prevFontPt * 0.65f, 6f)
                                         if (gap > splitThreshold && curSeg.isNotEmpty()) {
                                             emitSegment(curSeg)
                                             curSeg.clear()
@@ -760,9 +760,9 @@ class PdfEngine(private val context: Context) {
                             )
                         )
                     }
-                    // Sample actual rendered pixels for each line to get 100% accurate visual color
-                    val sampleBmp = if (sampleColors) renderPageSync(file, pageIndex, 720) else null
+                    // Sample actual rendered pixels only if PDF vector colors were not captured
                     val hasPdfVectorColors = posColors.isNotEmpty()
+                    val sampleBmp = if (sampleColors && !hasPdfVectorColors) renderPageSync(file, pageIndex, 720) else null
                     if (sampleBmp != null) {
                         try {
                             val updatedBlocks = blocks.map { blk ->

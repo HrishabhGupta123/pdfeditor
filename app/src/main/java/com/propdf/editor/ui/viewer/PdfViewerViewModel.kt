@@ -818,13 +818,48 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(selectedObjectId = objectId) }
     }
 
+    private val extractionMutex = kotlinx.coroutines.sync.Mutex()
+    private val loadingGraphicPages = mutableSetOf<Int>()
+
+    private var visiblePages: Set<Int> = setOf(0)
+
+    fun updateVisiblePages(pages: Set<Int>) {
+        if (pages.isNotEmpty()) {
+            visiblePages = pages
+        }
+    }
+
+    private fun pruneOffscreenCaches(centerPage: Int) {
+        val keepSet = if (visiblePages.isNotEmpty()) visiblePages else setOf(centerPage)
+        extractedTextPages.removeAll { it !in keepSet }
+        _uiState.update { state ->
+            val editedPages = state.overlays.map { it.pageIndex }.toSet()
+            val prunedText = state.textBlocksByPage.filterKeys { it in keepSet || it in editedPages }
+            val prunedObjs = state.graphicObjectsByPage.filterKeys { it in keepSet || it in editedPages }
+            state.copy(
+                textBlocksByPage = prunedText,
+                graphicObjectsByPage = prunedObjs
+            )
+        }
+    }
+
     fun loadGraphicObjects(pageIndex: Int) {
         val path = _uiState.value.filePath
-        if (path.isBlank() || _uiState.value.graphicObjectsByPage.containsKey(pageIndex)) return
+        if (path.isBlank() || _uiState.value.graphicObjectsByPage.containsKey(pageIndex) || !loadingGraphicPages.add(pageIndex)) return
         viewModelScope.launch {
-            val objs = pdfEngine.extractGraphicObjects(File(path), pageIndex)
-            _uiState.update { state ->
-                state.copy(graphicObjectsByPage = state.graphicObjectsByPage + (pageIndex to objs))
+            try {
+                extractionMutex.lock()
+                val objs = try {
+                    pdfEngine.extractGraphicObjects(File(path), pageIndex)
+                } finally {
+                    extractionMutex.unlock()
+                }
+                _uiState.update { state ->
+                    state.copy(graphicObjectsByPage = state.graphicObjectsByPage + (pageIndex to objs))
+                }
+                pruneOffscreenCaches(_uiState.value.currentPage)
+            } finally {
+                loadingGraphicPages.remove(pageIndex)
             }
         }
     }
@@ -2135,17 +2170,25 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
 
-    fun loadTextBlocks(pageIndex: Int) {
+    fun loadTextBlocks(pageIndex: Int, preloadNeighbors: Boolean = true) {
         val path = _uiState.value.filePath
-        if (path.isBlank() || pageIndex in extractedTextPages) return
+        if (path.isBlank() || pageIndex !in 0 until _uiState.value.pageCount || pageIndex in extractedTextPages) return
+        extractedTextPages.add(pageIndex)
         viewModelScope.launch {
-            val blocks = pdfEngine.extractTextBlocks(File(path), pageIndex)
-            extractedTextPages.add(pageIndex)
+            extractionMutex.lock()
+            val blocks = try {
+                pdfEngine.extractTextBlocks(File(path), pageIndex)
+            } finally {
+                extractionMutex.unlock()
+            }
             _uiState.update { state ->
                 val synthetic = state.textBlocksByPage[pageIndex].orEmpty().filter {
                     it.id.startsWith("hf_txt_") || it.id.startsWith("hf_num_") || it.id.startsWith("user_txt_")
                 }
                 state.copy(textBlocksByPage = state.textBlocksByPage + (pageIndex to (blocks + synthetic)))
+            }
+            if (preloadNeighbors) {
+                pruneOffscreenCaches(_uiState.value.currentPage)
             }
         }
     }
