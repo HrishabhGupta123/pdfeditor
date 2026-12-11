@@ -13,3 +13,9 @@ backend/__pycache__/
 backend/venv/
 *.apk
 *.aab
+
+# Local code dump text files
+ui_and_app_code.txt
+viewer_files.txt
+PdfViewerViewModel.txt
+PdfViewerScreen_part2.txt

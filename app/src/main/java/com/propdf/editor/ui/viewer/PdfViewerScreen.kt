@@ -1,4 +1,4 @@
-package com.propdf.editor.ui.viewer
+﻿package com.propdf.editor.ui.viewer
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -1222,7 +1222,7 @@ fun PdfViewerScreen(
                                     val pillLabel = listOfNotNull(
                                         selStyle.fontName.substringBefore(' ').takeIf { it.isNotBlank() },
                                         pillSize.takeIf { it.isNotBlank() }
-                                    ).joinToString(" · ")
+                                    ).joinToString(" Â· ")
                                     Text(
                                         pillLabel.ifBlank { "Format" },
                                         color = if (showInlineFormatTray) ActiveAccent else Color.White,
@@ -1929,7 +1929,7 @@ fun PdfViewerScreen(
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
                                     onClick = { viewModel.toggleGraphicObjectsOrder(selectedObjs) }
                                 ) {
-                                    Text(if (isBehind) "Behind ✓" else "Above ✓", color = ActiveAccent, fontSize = 12.sp)
+                                    Text(if (isBehind) "Behind âœ“" else "Above âœ“", color = ActiveAccent, fontSize = 12.sp)
                                 }
                                 TextButton(
                                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
@@ -2015,7 +2015,7 @@ fun PdfViewerScreen(
                                 onClick = { viewModel.toggleGraphicObjectOrder(selectedObject) }
                             ) {
                                 Text(
-                                    if (isBehind) "Behind ✓" else "Above ✓",
+                                    if (isBehind) "Behind âœ“" else "Above âœ“",
                                     color = ActiveAccent,
                                     fontSize = 12.sp
                                 )
@@ -2608,7 +2608,7 @@ fun PdfViewerScreen(
                 )
             }
             androidx.compose.animation.AnimatedVisibility(
-                visible = state.busyMessage != null,
+                visible = state.isBusy || state.busyMessage != null,
                 enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.92f),
                 exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.92f),
                 modifier = Modifier
@@ -2644,7 +2644,7 @@ fun PdfViewerScreen(
                                 strokeWidth = 3.dp
                             )
                             Text(
-                                text = state.busyMessage ?: "Applying changes...",
+                                text = state.busyMessage ?: "Loading...",
                                 color = Color.White,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
@@ -3281,7 +3281,7 @@ fun PdfViewerScreen(
                             .padding(20.dp)
                     ) {
                         Text(
-                            text = "Page ${state.currentPage + 1} — Reading Mode",
+                            text = "Page ${state.currentPage + 1} â€” Reading Mode",
                             style = MaterialTheme.typography.labelMedium,
                             color = ActiveAccent
                         )
@@ -3397,39 +3397,6 @@ fun PdfViewerScreen(
                     }
                 }
             }
-
-            if (state.isBusy) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.35f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        color = Color(0xFF1E293B),
-                        shape = RoundedCornerShape(16.dp),
-                        tonalElevation = 8.dp
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
-                        ) {
-                            androidx.compose.material3.CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.4.dp,
-                                color = ActiveAccent
-                            )
-                            Text(
-                                text = state.busyMessage ?: "Loading...",
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -3525,7 +3492,7 @@ fun PdfViewerScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "PDF • ${state.pageCount} pages • ${sizeKb} KB",
+                                text = "PDF â€¢ ${state.pageCount} pages â€¢ ${sizeKb} KB",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.65f)
                             )
@@ -3812,7 +3779,7 @@ fun PdfViewerScreen(
                     ) {
                         Text("Rows: $rowsCount")
                         Row {
-                            TextButton(onClick = { if (rowsCount > 2) rowsCount-- }) { Text("−") }
+                            TextButton(onClick = { if (rowsCount > 2) rowsCount-- }) { Text("âˆ’") }
                             TextButton(onClick = { if (rowsCount < 6) rowsCount++ }) { Text("+") }
                         }
                     }
@@ -3823,7 +3790,7 @@ fun PdfViewerScreen(
                     ) {
                         Text("Columns: $colsCount")
                         Row {
-                            TextButton(onClick = { if (colsCount > 2) colsCount-- }) { Text("−") }
+                            TextButton(onClick = { if (colsCount > 2) colsCount-- }) { Text("âˆ’") }
                             TextButton(onClick = { if (colsCount < 5) colsCount++ }) { Text("+") }
                         }
                     }
@@ -3887,7 +3854,7 @@ fun PdfViewerScreen(
         val colCount = gridTexts.firstOrNull()?.size ?: 1
         AlertDialog(
             onDismissRequest = { editingTable = null },
-            title = { Text("Edit Table (${gridTexts.size}×$colCount)") },
+            title = { Text("Edit Table (${gridTexts.size}Ã—$colCount)") },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -3903,7 +3870,7 @@ fun PdfViewerScreen(
                             TextButton(
                                 onClick = { if (gridTexts.size > 1) gridTexts = gridTexts.dropLast(1) },
                                 enabled = gridTexts.size > 1
-                            ) { Text("−") }
+                            ) { Text("âˆ’") }
                             TextButton(
                                 onClick = {
                                     if (gridTexts.size < 12) {
@@ -3926,7 +3893,7 @@ fun PdfViewerScreen(
                                     if (colCount > 1) gridTexts = gridTexts.map { it.dropLast(1) }
                                 },
                                 enabled = colCount > 1
-                            ) { Text("−") }
+                            ) { Text("âˆ’") }
                             TextButton(
                                 onClick = {
                                     if (colCount < 6) {
@@ -4334,7 +4301,7 @@ fun PdfViewerScreen(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Page ${rec.pageIndex + 1} • ${rec.category.label} • ${if (rec.isSavedInPdf) "Saved" else "Unsaved"}",
+                                            text = "Page ${rec.pageIndex + 1} â€¢ ${rec.category.label} â€¢ ${if (rec.isSavedInPdf) "Saved" else "Unsaved"}",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -4943,7 +4910,7 @@ fun PdfViewerScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = {
                             val updated = displayedText.lines().joinToString("\n") {
-                                if (it.startsWith("• ")) it else "• $it"
+                                if (it.startsWith("â€¢ ")) it else "â€¢ $it"
                             }
                             updateDisplayedText(updated)
                         }) {
@@ -4953,7 +4920,7 @@ fun PdfViewerScreen(
                         }
                         TextButton(onClick = {
                             val updated = displayedText.lines().mapIndexed { i, line ->
-                                "${i + 1}. ${line.removePrefix("• ")}"
+                                "${i + 1}. ${line.removePrefix("â€¢ ")}"
                             }.joinToString("\n")
                             updateDisplayedText(updated)
                         }) {
@@ -5379,7 +5346,7 @@ private fun PdfViewerExtraDialogs(
                         OutlinedTextField(
                             value = pgTxt,
                             onValueChange = { pgTxt = it },
-                            label = { Text("Target Page (1–${state.pageCount})") },
+                            label = { Text("Target Page (1â€“${state.pageCount})") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -6506,7 +6473,7 @@ private fun PdfViewerFormatTextSheet(
                     }
 
                     // Row 3b: Bullets Dropdown | Numbers Dropdown | Indent- | Indent+ | Sort | Shading (incl. Custom) | Border Dropdown
-                    val listPrefixRegex = Regex("^([•◦▪➢✓–\\-*]|\\d+[.)]|[a-zA-Z][.)]|[ivxlcdmIVXLCDM]+[.)])\\s+")
+                    val listPrefixRegex = Regex("^([â€¢â—¦â–ªâž¢âœ“â€“\\-*]|\\d+[.)]|[a-zA-Z][.)]|[ivxlcdmIVXLCDM]+[.)])\\s+")
                     fun toRoman(num: Int): String {
                         val vals = listOf(1000 to "m", 900 to "cm", 500 to "d", 400 to "cd", 100 to "c", 90 to "xc", 50 to "l", 40 to "xl", 10 to "x", 9 to "ix", 5 to "v", 4 to "iv", 1 to "i")
                         var n = num
@@ -6532,12 +6499,12 @@ private fun PdfViewerFormatTextSheet(
                                         applyTextTransform { it.replace(listPrefixRegex, "") }
                                     })
                                     listOf(
-                                        "•  Solid Dot" to "• ",
-                                        "◦  Hollow Circle" to "◦ ",
-                                        "▪  Square" to "▪ ",
-                                        "➢  Arrow" to "➢ ",
-                                        "✓  Checkmark" to "✓ ",
-                                        "–  Dash" to "– "
+                                        "â€¢  Solid Dot" to "â€¢ ",
+                                        "â—¦  Hollow Circle" to "â—¦ ",
+                                        "â–ª  Square" to "â–ª ",
+                                        "âž¢  Arrow" to "âž¢ ",
+                                        "âœ“  Checkmark" to "âœ“ ",
+                                        "â€“  Dash" to "â€“ "
                                     ).forEach { (label, prefix) ->
                                         DropdownMenuItem(text = { Text(label) }, onClick = {
                                             showBulletMenu = false
@@ -6602,12 +6569,12 @@ private fun PdfViewerFormatTextSheet(
                                     showSortMenu = true
                                 }
                                 DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
-                                    DropdownMenuItem(text = { Text("Sort A → Z") }, onClick = {
+                                    DropdownMenuItem(text = { Text("Sort A â†’ Z") }, onClick = {
                                         showSortMenu = false
                                         paraList = paraList.sortedBy { it.text.lowercase() }
                                         applyStyleChange { it }
                                     })
-                                    DropdownMenuItem(text = { Text("Sort Z → A") }, onClick = {
+                                    DropdownMenuItem(text = { Text("Sort Z â†’ A") }, onClick = {
                                         showSortMenu = false
                                         paraList = paraList.sortedByDescending { it.text.lowercase() }
                                         applyStyleChange { it }
@@ -9773,7 +9740,7 @@ private fun WatermarkBottomPanel(
                                     FilterChip(
                                         selected = kotlin.math.abs(config.rotationDegrees - deg) < 1f,
                                         onClick = { onConfigChange(config.copy(rotationDegrees = deg)) },
-                                        label = { Text("${deg.toInt()}°", fontSize = 11.sp) }
+                                        label = { Text("${deg.toInt()}Â°", fontSize = 11.sp) }
                                     )
                                 }
                             }
@@ -9801,7 +9768,7 @@ private fun WatermarkBottomPanel(
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${config.rotationDegrees.toInt()}°", color = Color.White, fontSize = 12.sp, modifier = Modifier.width(42.dp))
+                                Text("${config.rotationDegrees.toInt()}Â°", color = Color.White, fontSize = 12.sp, modifier = Modifier.width(42.dp))
                                 Slider(
                                     value = config.rotationDegrees,
                                     onValueChange = { onConfigChange(config.copy(rotationDegrees = it)) },
@@ -10400,7 +10367,7 @@ private fun LinkBottomPanel(
                         val statusTxt = if (pageLinks.isEmpty()) {
                             "No links found on page ${currentPage + 1}"
                         } else {
-                            "${pageLinks.size} link(s) found — tap box to edit"
+                            "${pageLinks.size} link(s) found â€” tap box to edit"
                         }
                         Text(statusTxt, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
                     }
@@ -10551,7 +10518,7 @@ private fun RedactBottomPanel(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    "Drag on page to redact • $stagedCount staged",
+                    "Drag on page to redact â€¢ $stagedCount staged",
                     color = Color.White.copy(alpha = 0.85f),
                     fontSize = 12.sp
                 )
@@ -10600,3 +10567,4 @@ private fun RedactBottomPanel(
         }
     }
 }
+

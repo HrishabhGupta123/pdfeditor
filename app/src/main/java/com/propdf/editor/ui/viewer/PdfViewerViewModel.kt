@@ -143,6 +143,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                     filePath = path,
                     fileName = file.name,
                     isBusy = true,
+                    busyMessage = "Loading...",
                     pageBitmaps = emptyMap()
                 )
             }
@@ -151,6 +152,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                 _uiState.update {
                     it.copy(
                         isBusy = false,
+                        busyMessage = null,
                         isPasswordRequired = true,
                         isEncrypted = true,
                         passwordError = null
@@ -172,7 +174,8 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                     outline = outline,
                     formFields = forms,
                     overlays = savedNotes,
-                    isBusy = false
+                    isBusy = false,
+                    busyMessage = null
                 )
             }
         }
@@ -3171,7 +3174,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
         if (!file.exists() || (state.overlays.isEmpty() && !state.canUndo)) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true) }
+            _uiState.update { it.copy(isBusy = true, busyMessage = "Saving...") }
             val redactions = state.overlays
                 .filterIsInstance<PdfOverlay.BoxAnnotation>()
                 .filter { it.type == AnnotationTool.REDACT }
@@ -3210,12 +3213,13 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                         canUndo = false,
                         canRedo = false,
                         isBusy = false,
+                        busyMessage = null,
                         statusMessage = "Saved changes to PDF"
                     )
                 }
             }.onFailure { err ->
                 _uiState.update {
-                    it.copy(isBusy = false, statusMessage = "Save failed: ${err.message}")
+                    it.copy(isBusy = false, busyMessage = null, statusMessage = "Save failed: ${err.message}")
                 }
             }
         }
@@ -3224,7 +3228,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
     fun saveFormUpdates(updates: Map<String, String>) {
         val file = File(_uiState.value.filePath)
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true) }
+            _uiState.update { it.copy(isBusy = true, busyMessage = "Saving form...") }
             pdfEngine.saveFormFields(file, updates)
                 .onSuccess {
                     val refreshed = pdfEngine.getFormFields(file)
@@ -3234,13 +3238,14 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                             pageBitmaps = emptyMap(),
                             reloadVersion = it.reloadVersion + 1,
                             isBusy = false,
+                            busyMessage = null,
                             statusMessage = "Form fields saved"
                         )
                     }
                 }
                 .onFailure { err ->
                     _uiState.update {
-                        it.copy(isBusy = false, statusMessage = "Form save error: ${err.message}")
+                        it.copy(isBusy = false, busyMessage = null, statusMessage = "Form save error: ${err.message}")
                     }
                 }
         }
@@ -4000,7 +4005,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                             activeTool = AnnotationTool.EDIT_EXISTING_TEXT,
                             isBusy = false,
                             busyMessage = null,
-                            statusMessage = "OCR complete—tap any text to edit"
+                            statusMessage = "OCR completeâ€”tap any text to edit"
                         )
                     }
                     onDone()
@@ -4066,7 +4071,7 @@ internal data class DetectedTableGroup(
     val rows: List<List<TableLayoutBlock>>
 )
 
-private val BULLET_MARKER_REGEX = Regex("""^(?:[•◦▪▫‣⁃\-–—*]|\d{1,2}[.)])$""")
+private val BULLET_MARKER_REGEX = Regex("""^(?:[â€¢â—¦â–ªâ–«â€£âƒ\-â€“â€”*]|\d{1,2}[.)])$""")
 
 internal fun detectTablesFromLayout(
     blocks: List<TableLayoutBlock>,
@@ -4196,3 +4201,4 @@ private fun isCardGridCandidate(
     }
     return false
 }
+
