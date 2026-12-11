@@ -2282,15 +2282,11 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
             .toSet()
         val out = mutableListOf<AnnotationRecord>()
 
-        fun snippetFromTextBlocks(pageIdx: Int, rect: RectF): String {
-            val blocks = state.textBlocksByPage[pageIdx].orEmpty()
-            val hits = blocks.filter { b ->
-                val ovW = minOf(b.rect.right, rect.right) - maxOf(b.rect.left, rect.left)
-                val ovH = minOf(b.rect.bottom, rect.bottom) - maxOf(b.rect.top, rect.top)
-                ovW > 0f && ovH > 0f
-            }
-            return hits.joinToString(" ") { it.text.trim() }.take(120)
-        }
+        fun cleanPdfSnippetText(raw:String):String{var x=raw;listOf("\u00E2\u20AC\u00A2" to "\u2022","\u00E2\u20AC\u201D" to "\u2014","\u00E2\u20AC\u201C" to "\u2013","\u00E2\u20AC\u2122" to "'","\u00E2\u20AC\u0153" to "\"","\u00E2\u20AC\u009D" to "\"").forEach{(a,b)->x=x.replace(a,b)};return x.replace(Regex("\\s+")," ").trim()}
+
+        fun formatStartEndSnippet(text:String,multiLine:Boolean=false):String{val c=cleanPdfSnippetText(text);if(c.isBlank())return "";val w=c.split(" ").filter{it.isNotBlank()};if(!multiLine&&c.length<=48&&w.size<=6)return c;if(w.size<=4)return c;return " ... "}
+
+        fun snippetFromTextBlocks(pageIdx:Int,rect:RectF):String{val hits=state.textBlocksByPage[pageIdx].orEmpty().filter{blk->(minOf(blk.rect.right,rect.right)-maxOf(blk.rect.left,rect.left))>0f&&(minOf(blk.rect.bottom,rect.bottom)-maxOf(blk.rect.top,rect.top))>0f};if(hits.isEmpty())return "";val ord=hits.sortedWith(compareBy({it.rect.top},{it.rect.left}));val multi=ord.size>1;val comb=ord.joinToString(" "){blk->val t=cleanPdfSnippetText(blk.text);val bw=(blk.rect.right-blk.rect.left).coerceAtLeast(1f);val ovW=(minOf(blk.rect.right,rect.right)-maxOf(blk.rect.left,rect.left)).coerceIn(0f,bw);if(t.length>24&&ovW<bw*0.85f){val f0=((maxOf(blk.rect.left,rect.left)-blk.rect.left)/bw).coerceIn(0f,0.85f);val f1=((minOf(blk.rect.right,rect.right)-blk.rect.left)/bw).coerceIn(f0+0.1f,1f);val sub=t.substring((f0*t.length).toInt().coerceIn(0,t.length),(f1*t.length).toInt().coerceIn(0,t.length)).trim();if(sub.length>=4)sub else t}else t};return formatStartEndSnippet(comb,multi)}
 
         state.savedAnnotationsByPage.forEach { (pageIdx, anns) ->
             for (ann in anns) {
@@ -2306,7 +2302,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                         AnnotationRecordCategory.STRIKETHROUGH
                     else -> AnnotationRecordCategory.HIGHLIGHT
                 }
-                val snippet = ann.noteText.ifBlank {
+                val snippet = cleanPdfSnippetText(ann.noteText).ifBlank {
                     if (category != AnnotationRecordCategory.DRAWING) snippetFromTextBlocks(pageIdx, ann.rect) else ""
                 }.ifBlank { "${category.label} on page ${pageIdx + 1}" }
                 out.add(
@@ -2334,7 +2330,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                         AnnotationTool.STICKY_NOTE -> AnnotationRecordCategory.NOTE
                         else -> continue
                     }
-                    val snippet = ov.noteText.ifBlank {
+                    val snippet = cleanPdfSnippetText(ov.noteText).ifBlank {
                         snippetFromTextBlocks(ov.pageIndex, ov.rect)
                     }.ifBlank { "${category.label} on page ${ov.pageIndex + 1}" }
                     out.add(

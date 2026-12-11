@@ -8205,7 +8205,7 @@ private fun PdfPageCanvasItem(
                         } else if (overlay.type == AnnotationTool.UNDERLINE) {
                             drawLine(c, Offset(left, top + rh), Offset(left + rw, top + rh), strokeWidth = 3.5f)
                         } else if (overlay.type == AnnotationTool.STRIKETHROUGH) {
-                            val midY = top + rh / 2f
+                            val midY = top + rh * 0.62f
                             drawLine(c, Offset(left, midY), Offset(left + rw, midY), strokeWidth = 3.5f)
                         } else if (overlay.type == AnnotationTool.STICKY_NOTE) {
                             val badgeW = rw.coerceAtLeast(28f)
@@ -8789,7 +8789,7 @@ private fun PdfPageCanvasItem(
                         when (activeTool) {
                             AnnotationTool.HIGHLIGHT -> drawRect(c.copy(alpha = c.alpha.coerceAtMost(0.45f)), Offset(ll, lt), Size(lrw, lrh))
                             AnnotationTool.UNDERLINE -> drawLine(c, Offset(ll, lt + lrh), Offset(ll + lrw, lt + lrh), strokeWidth = 3.5f)
-                            AnnotationTool.STRIKETHROUGH -> drawLine(c, Offset(ll, lt + lrh / 2f), Offset(ll + lrw, lt + lrh / 2f), strokeWidth = 3.5f)
+                            AnnotationTool.STRIKETHROUGH -> drawLine(c, Offset(ll, lt + lrh * 0.62f), Offset(ll + lrw, lt + lrh * 0.62f), strokeWidth = 3.5f)
                             else -> {}
                         }
                         drawRect(selBlue.copy(alpha = 0.65f), Offset(ll, lt), Size(lrw, lrh), style = Stroke(width = 2f))
@@ -9464,6 +9464,8 @@ private fun PdfPageCanvasItem(
     }
 }
 
+private fun fallbackDragRect(start: Pair<Float, Float>, end: Pair<Float, Float>): List<RectF> { val l = minOf(start.first, end.first); val tp = minOf(start.second, end.second); val r = maxOf(start.first, end.first); val b = maxOf(start.second, end.second); if ((r - l) <= 0.01f && (b - tp) <= 0.01f) return emptyList(); return listOf(RectF(l, tp, r, b)) }
+
 private fun computeSnappedMarkupRects(
     textBlocks: List<PdfTextBlock>,
     start: Pair<Float, Float>,
@@ -9489,7 +9491,7 @@ private fun computeSnappedMarkupRects(
             }
         }
     }
-    if (allChars.isEmpty()) return emptyList()
+    if (allChars.isEmpty()) return fallbackDragRect(start, end)
     val orderedChars = allChars.sortedWith(compareBy<RectF> { (it.centerY() / 0.015f).toInt() }.thenBy { it.left })
 
     fun nearestCharIndex(pt: Pair<Float, Float>): Int? {
@@ -9520,13 +9522,24 @@ private fun computeSnappedMarkupRects(
 
     val startIdx = nearestCharIndex(start)
     val endIdx = nearestCharIndex(end)
-    if (startIdx == null && endIdx == null) return emptyList()
+    if (startIdx == null && endIdx == null) return fallbackDragRect(start, end)
 
     val lo = minOf(startIdx ?: endIdx!!, endIdx ?: startIdx!!)
     val hi = maxOf(startIdx ?: endIdx!!, endIdx ?: startIdx!!)
     val selected = orderedChars.subList(lo, hi + 1)
     if (selected.isEmpty()) return emptyList()
 
+    val dragMinX = (minOf(start.first, end.first) - 0.015f).coerceIn(0f, 1f)
+    val dragMaxX = (maxOf(start.first, end.first) + 0.015f).coerceIn(0f, 1f)
+    fun buildLineRect(chars: List<RectF>): RectF {
+        val rawL = chars.minOf { it.left }.coerceIn(dragMinX, dragMaxX)
+        val rawR = chars.maxOf { it.right }.coerceIn(dragMinX, dragMaxX)
+        val l = minOf(rawL, rawR)
+        val r = maxOf(rawL, rawR).coerceAtLeast(l + 0.01f)
+        val t = (chars.minOf { it.top } - 0.0015f).coerceIn(0f, 1f)
+        val b = (chars.maxOf { it.bottom } + 0.0015f).coerceIn(0f, 1f)
+        return RectF(l, t, r, b)
+    }
     val result = mutableListOf<RectF>()
     var curLine = mutableListOf(selected.first())
     for (i in 1 until selected.size) {
@@ -9534,25 +9547,11 @@ private fun computeSnappedMarkupRects(
         if (kotlin.math.abs(c.centerY() - curLine.first().centerY()) < 0.012f) {
             curLine.add(c)
         } else {
-            result.add(
-                RectF(
-                    curLine.minOf { it.left },
-                    curLine.minOf { it.top },
-                    curLine.maxOf { it.right },
-                    curLine.maxOf { it.bottom }
-                )
-            )
+            result.add(buildLineRect(curLine))
             curLine = mutableListOf(c)
         }
     }
-    result.add(
-        RectF(
-            curLine.minOf { it.left },
-            curLine.minOf { it.top },
-            curLine.maxOf { it.right },
-            curLine.maxOf { it.bottom }
-        )
-    )
+    result.add(buildLineRect(curLine))
     return result
 }
 

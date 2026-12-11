@@ -1,0 +1,19 @@
+REPOSITORY ROOT: c:\Users\hrish\OneDrive\Desktop\Antigravity's Projects\Pdf editior
+INDEXED TEXT FILES: 15
+TIP: Request mode=files&paths=path1,path2 to extract full contents of specific or large files.
+
+app/build.gradle.kts  (2717 bytes, ~96 lines)
+app/src/main/AndroidManifest.xml  (2216 bytes, ~58 lines)
+app/src/main/res/values/strings.xml  (76 bytes, ~4 lines)
+app/src/main/res/values/themes.xml  (115 bytes, ~4 lines)
+app/src/main/res/xml/file_paths.xml  (215 bytes, ~7 lines)
+backend/main.py  (1655 bytes, ~53 lines)
+backend/README.md  (481 bytes, ~12 lines)
+backend/requirements.txt  (91 bytes, ~6 lines)
+build.gradle.kts  (210 bytes, ~7 lines)
+gradle/libs.versions.toml  (3426 bytes, ~56 lines)
+PdfViewerScreen_part2.txt  (496771 bytes, ~8753 lines)
+PdfViewerViewModel.txt  (190141 bytes, ~4199 lines)
+settings.gradle.kts  (586 bytes, ~25 lines)
+ui_and_app_code.txt  (930127 bytes, ~17784 lines)
+viewer_files.txt  (795495 bytes, ~14803 lines)
