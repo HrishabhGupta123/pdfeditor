@@ -1,4 +1,4 @@
-﻿package com.propdf.editor.ui.viewer
+package com.propdf.editor.ui.viewer
 
 import android.content.Intent
 import android.graphics.Bitmap
@@ -675,7 +675,8 @@ fun PdfViewerScreen(
         }
     }
 
-    Scaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
         containerColor = CanvasDarkBg,
         topBar = {
             TopAppBar(
@@ -2607,52 +2608,6 @@ fun PdfViewerScreen(
                     color = ActiveAccent
                 )
             }
-            androidx.compose.animation.AnimatedVisibility(
-                visible = state.isBusy || state.busyMessage != null,
-                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.92f),
-                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.92f),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(20f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f))
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    awaitPointerEvent()
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = BarDarkBg,
-                        tonalElevation = 12.dp
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 22.dp)
-                        ) {
-                            androidx.compose.material3.CircularProgressIndicator(
-                                color = ActiveAccent,
-                                modifier = Modifier.size(34.dp),
-                                strokeWidth = 3.dp
-                            )
-                            Text(
-                                text = state.busyMessage ?: "Loading...",
-                                color = Color.White,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-            }
 
             val isPageScrollLocked = state.activeTool != AnnotationTool.NONE ||
                 selectedImageOverlay != null ||
@@ -3398,6 +3353,53 @@ fun PdfViewerScreen(
                 }
             }
         }
+    }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = state.isBusy || state.busyMessage != null,
+                enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.92f),
+                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.92f),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(50f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    awaitPointerEvent()
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = BarDarkBg,
+                        tonalElevation = 12.dp
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 22.dp)
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = ActiveAccent,
+                                modifier = Modifier.size(34.dp),
+                                strokeWidth = 3.dp
+                            )
+                            Text(
+                                text = state.busyMessage ?: "Loading...",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+            }
     }
 
     // Three-Dot Rich Bottom Sheet (with View Settings sub-sheet)

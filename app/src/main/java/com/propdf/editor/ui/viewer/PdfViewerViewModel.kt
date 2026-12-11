@@ -256,13 +256,13 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                             fileSizeBytes = file.length(),
                             pageBitmaps = emptyMap(),
                             reloadVersion = it.reloadVersion + 1,
-                            isBusy = false,
+                            isBusy = false, busyMessage = null,
                             statusMessage = "Compressed (${file.length() / 1024} KB)"
                         )
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { it.copy(isBusy = false, statusMessage = "Compress failed: ${err.message}") }
+                    _uiState.update { it.copy(isBusy = false, busyMessage = null, statusMessage = "Compress failed: ${err.message}") }
                 }
         }
     }
@@ -343,9 +343,9 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                     tempOut.copyTo(file, overwrite = true)
                     tempOut.delete()
                     val outline = pdfEngine.extractOutline(file)
-                    _uiState.update { it.copy(outline = outline, isBusy = false, statusMessage = "Bookmark updated") }
+                    _uiState.update { it.copy(outline = outline, isBusy = false, busyMessage = null, statusMessage = "Bookmark updated") }
                 }
-                .onFailure { _uiState.update { s -> s.copy(isBusy = false) } }
+                .onFailure { _uiState.update { s -> s.copy(isBusy = false, busyMessage = null) } }
         }
     }
 
@@ -360,9 +360,9 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                     tempOut.copyTo(file, overwrite = true)
                     tempOut.delete()
                     val outline = pdfEngine.extractOutline(file)
-                    _uiState.update { it.copy(outline = outline, isBusy = false, statusMessage = "Bookmark removed") }
+                    _uiState.update { it.copy(outline = outline, isBusy = false, busyMessage = null, statusMessage = "Bookmark removed") }
                 }
-                .onFailure { _uiState.update { s -> s.copy(isBusy = false) } }
+                .onFailure { _uiState.update { s -> s.copy(isBusy = false, busyMessage = null) } }
         }
     }
 
@@ -461,11 +461,11 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                 .onSuccess {
                     fileRepo.registerPdfFile(it, it.name)
                     _uiState.update { s ->
-                        s.copy(isBusy = false, statusMessage = "Saved protected copy: ${it.name}")
+                        s.copy(isBusy = false, busyMessage = null, statusMessage = "Saved protected copy: ${it.name}")
                     }
                 }
                 .onFailure { err ->
-                    _uiState.update { s -> s.copy(isBusy = false, statusMessage = "Protect failed: ${err.message}") }
+                    _uiState.update { s -> s.copy(isBusy = false, busyMessage = null, statusMessage = "Protect failed: ${err.message}") }
                 }
         }
     }
@@ -3164,12 +3164,13 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
             val matches = pdfEngine.searchText(File(path), query)
-            _uiState.update { it.copy(searchResults = matches, isBusy = false) }
+            _uiState.update { it.copy(searchResults = matches, isBusy = false, busyMessage = null) }
         }
     }
 
     fun saveChanges() {
         val state = _uiState.value
+        if (state.isBusy) return
         val file = File(state.filePath)
         if (!file.exists() || (state.overlays.isEmpty() && !state.canUndo)) return
 
@@ -3869,7 +3870,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
             val savedRemovals = pdfEngine.buildRemoveHeaderFooterOverlays(file, removeHeader, removeFooter)
 
             if (unsavedToRemove.isEmpty() && savedRemovals.isEmpty()) {
-                _uiState.update { it.copy(isBusy = false, statusMessage = "No matching header or footer found") }
+                _uiState.update { it.copy(isBusy = false, busyMessage = null, statusMessage = "No matching header or footer found") }
                 return@launch
             }
 
@@ -3884,7 +3885,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                     overlays = updated,
                     canUndo = true,
                     canRedo = false,
-                    isBusy = false,
+                    isBusy = false, busyMessage = null,
                     statusMessage = "Removed (tap Save to commit, or Undo)"
                 )
             }
