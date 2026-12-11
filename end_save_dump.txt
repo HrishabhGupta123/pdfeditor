@@ -1,0 +1,181 @@
+﻿=== PdfEngine.kt (lines 1341-1450) ===
+                                            if (overlay.strokeColorArgb != null) {
+                                                setStrokingColor(cs, overlay.strokeColorArgb)
+                                                cs.setLineWidth(1.5f)
+                                                cs.addRect(left, bottom, w, h)
+                                                cs.stroke()
+                                            }
+                                        }
+                                    }
+                                }
+                                is PdfOverlay.WatermarkOverlay,
+                                is PdfOverlay.LinkOverlay,
+                                is PdfOverlay.DeleteNativeAnnotation -> Unit
+                            }
+                        }
+                    }
+                }
+                val sec = SecurityEngine()
+                overlays.filterIsInstance<PdfOverlay.WatermarkOverlay>().forEach { wmOv ->
+                    if (wmOv.isDeleted) {
+                        sec.removeWatermarkInDoc(doc, wmOv.config.targetPages)
+                    } else {
+                        sec.removeWatermarkInDoc(doc, wmOv.config.targetPages)
+                        sec.applyWatermarkInDoc(doc, wmOv.config, context)
+                    }
+                }
+                overlays.filterIsInstance<PdfOverlay.LinkOverlay>().forEach { lnkOv ->
+                    if (lnkOv.isDeleted) {
+                        removeLinkInDoc(doc, lnkOv.link, lnkOv.originalRect)
+                    } else {
+                        applyLinkInDoc(doc, lnkOv.link, lnkOv.originalRect)
+                    }
+                }
+                updateSavedTableMetadata(doc, overlays)
+                updateSavedDrawingMetadata(doc, overlays)
+                updateSavedMarkupMetadata(doc, overlays)
+                updateSavedNotesMetadata(doc, overlays)
+                doc.save(tempOut)
+            }
+            tempOut.copyTo(outputFile, overwrite = true)
+            tempOut.delete()
+            outputFile
+        }
+    }
+
+    suspend fun getFormFields(file: File): List<AcroFormFieldInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            PDDocument.load(file).use { doc ->
+                val acroForm: PDAcroForm = doc.documentCatalog.acroForm ?: return@use emptyList()
+                acroForm.fieldTree.map { field ->
+                    when (field) {
+                        is PDTextField -> AcroFormFieldInfo(
+                            fullyQualifiedName = field.fullyQualifiedName,
+                            fieldType = "Text",
+                            value = field.value ?: ""
+                        )
+                        is PDCheckBox -> AcroFormFieldInfo(
+                            fullyQualifiedName = field.fullyQualifiedName,
+                            fieldType = "CheckBox",
+                            value = field.value ?: "",
+                            isChecked = field.isChecked
+                        )
+                        is PDComboBox -> AcroFormFieldInfo(
+                            fullyQualifiedName = field.fullyQualifiedName,
+                            fieldType = "Choice",
+                            value = field.value.firstOrNull() ?: "",
+                            options = field.options
+                        )
+                        is PDListBox -> AcroFormFieldInfo(
+                            fullyQualifiedName = field.fullyQualifiedName,
+                            fieldType = "Choice",
+                            value = field.value.firstOrNull() ?: "",
+                            options = field.options
+                        )
+                        else -> AcroFormFieldInfo(
+                            fullyQualifiedName = field.fullyQualifiedName,
+                            fieldType = "Other",
+                            value = field.valueAsString ?: ""
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun saveFormFields(file: File, updates: Map<String, String>): Result<File> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val tempOut = File(context.cacheDir, "tmp_form_${System.currentTimeMillis()}.pdf")
+                PDDocument.load(file).use { doc ->
+                    val acroForm = doc.documentCatalog.acroForm ?: error("No form fields found")
+                    for ((name, newValue) in updates) {
+                        val field = acroForm.getField(name) ?: continue
+                        when (field) {
+                            is PDCheckBox -> if (newValue.toBoolean()) field.check() else field.unCheck()
+                            is PDTextField -> field.value = newValue
+                            is PDComboBox -> field.setValue(newValue)
+                            is PDListBox -> field.setValue(newValue)
+                        }
+                    }
+                    doc.save(tempOut)
+                }
+                tempOut.copyTo(file, overwrite = true)
+                tempOut.delete()
+                file
+            }
+        }
+
+    suspend fun reorganizePages(
+        sourceFile: File,
+        pageOrder: List<Int>,
+
+=== PdfViewerScreen.kt (InkStroke & BoxAnnotation creation) ===
+
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5021:                TextButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5022:                    viewModel.addOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5023:                        PdfOverlay.BoxAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5024:                            id = UUID.randomUUID().toString(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5025:                            pageIndex = pageIdx,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5026:                            type = AnnotationTool.STICKY_NOTE,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5027:                            rect = rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5028:                            colorArgb = state.activeColorArgb,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5029:                            noteText = noteInput
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5030:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5031:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5032:                    pendingNoteTap = null
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5033:                }) { Text("Add") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7975:                                        val sw = if (isMarker) (drawStrokeWidthNorm * 
+2.6f).coerceAtLeast(0.014f) else drawStrokeWidthNorm
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7976:                                        onAddOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7977:                                            PdfOverlay.InkStroke(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7978:                                                id = UUID.randomUUID().toString(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7979:                                                pageIndex = pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7980:                                                points = dragPoints,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7981:                                                colorArgb = col,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7982:                                                strokeWidthNorm = sw,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7983:                                                isHighlighter = isMarker
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7984:                                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7985:                                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7986:                                    } else if (!isDrawEraser && dragStart != null && 
+dragEnd != null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7987:                                        val s = dragStart!!
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8004:                                        if (pts.size > 1) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8005:                                            onAddOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8006:                                                PdfOverlay.InkStroke(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8007:                                                    id = UUID.randomUUID().toString(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8008:                                                    pageIndex = pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8009:                                                    points = pts,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8010:                                                    colorArgb = activeColorArgb,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8011:                                                    strokeWidthNorm = drawStrokeWidthNorm
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8012:                                                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8013:                                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8014:                                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8015:                                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8016:                                } else if (dragStart != null && dragEnd != null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8032:                                        for (lineRect in snapped) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8033:                                            onAddOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8034:                                                PdfOverlay.BoxAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8035:                                                    id = UUID.randomUUID().toString(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8036:                                                    pageIndex = pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8037:                                                    type = activeTool,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8038:                                                    rect = lineRect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8039:                                                    colorArgb = activeColorArgb
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8040:                                                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8041:                                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8042:                                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8043:                                    } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8044:                                        onAddOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8045:                                            PdfOverlay.BoxAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8046:                                                id = UUID.randomUUID().toString(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8047:                                                pageIndex = pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8048:                                                type = activeTool,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8049:                                                rect = rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8050:                                                colorArgb = activeColorArgb
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8051:                                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8052:                                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8053:                                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8054:                                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8055:                                dragPoints = emptyList()
+
+

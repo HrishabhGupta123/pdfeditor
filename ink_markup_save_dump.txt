@@ -1,0 +1,161 @@
+﻿=== PdfEngine.kt (lines 1250-1340) ===
+                                                    }
+                                                }
+                                                if (curLine.isNotEmpty() || visualLines.isEmpty()) visualLines.add(curLine)
+                                                for (vLine in visualLines) {
+                                                    cursorY -= basePt
+                                                    val totalLineW = vLine.sumOf { it.w.toDouble() }.toFloat()
+                                                    var drawX = when (st.alignment) {
+                                                        PdfTextAlign.LEFT, PdfTextAlign.JUSTIFY -> tgtLeft + 2f + indent
+                                                        PdfTextAlign.CENTER -> tgtLeft + indent + ((tgtW - indent - totalLineW) / 2f).coerceAtLeast(0f)
+                                                        PdfTextAlign.RIGHT -> tgtLeft + (tgtW - totalLineW - 2f).coerceAtLeast(0f)
+                                                    }
+                                                    for (piece in vLine) {
+                                                        val pSt = piece.style
+                                                        val pBase = pSt.fontSizePt.coerceIn(4f, 144f)
+                                                        val pYShift = when {
+                                                            pSt.isSuperscript -> pBase * 0.35f
+                                                            pSt.isSubscript -> -pBase * 0.20f
+                                                            else -> 0f
+                                                        }
+                                                        if (pSt.highlightColorArgb != 0 && piece.text.isNotBlank()) {
+                                                            setNonStrokingColor(cs, pSt.highlightColorArgb)
+                                                            cs.addRect(drawX, cursorY + pYShift - piece.size * 0.2f, piece.w, piece.size * 1.1f)
+                                                            cs.fill()
+                                                        }
+                                                        cs.beginText()
+                                                        cs.setFont(piece.font, piece.size)
+                                                        setNonStrokingColor(cs, pSt.colorArgb)
+                                                        cs.newLineAtOffset(drawX, cursorY + pYShift)
+                                                        cs.showText(piece.text)
+                                                        cs.endText()
+                                                        if (pSt.isUnderline && piece.text.isNotBlank()) {
+                                                            setStrokingColor(cs, pSt.colorArgb)
+                                                            cs.setLineWidth((piece.size * 0.06f).coerceAtLeast(0.8f))
+                                                            cs.moveTo(drawX, cursorY + pYShift - 1.5f)
+                                                            cs.lineTo(drawX + piece.w, cursorY + pYShift - 1.5f)
+                                                            cs.stroke()
+                                                        }
+                                                        if (pSt.isStrikethrough && piece.text.isNotBlank()) {
+                                                            setStrokingColor(cs, pSt.colorArgb)
+                                                            cs.setLineWidth((piece.size * 0.06f).coerceAtLeast(0.8f))
+                                                            val strikeY = cursorY + pYShift + piece.size * 0.3f
+                                                            cs.moveTo(drawX, strikeY)
+                                                            cs.lineTo(drawX + piece.w, strikeY)
+                                                            cs.stroke()
+                                                        }
+                                                        drawX += piece.w
+                                                    }
+                                                    cursorY -= (leading - basePt)
+                                                }
+                                            }
+                                            cursorY -= st.paragraphSpacingPt.coerceIn(0f, 72f)
+                                        }
+                                        cs.setHorizontalScaling(100f)
+                                        cs.setCharacterSpacing(0f)
+                                    }
+                                }
+
+                                is PdfOverlay.MoveGraphicObject -> {
+                                    if (!overlay.isDeleted) {
+                                        val left = overlay.targetRect.left * pw
+                                        val bottom = (1f - overlay.targetRect.bottom) * ph
+                                        val w = (overlay.targetRect.width() * pw).coerceAtLeast(4f)
+                                        val h = (overlay.targetRect.height() * ph).coerceAtLeast(4f)
+                                        val snapFile = overlay.snapshotPath?.let { File(it) }
+                                        if (snapFile != null && snapFile.exists()) {
+                                            val img = PDImageXObject.createFromFile(snapFile.absolutePath, doc)
+                                            if (overlay.isBehindText) {
+                                                val gs = PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.35f }
+                                                cs.saveGraphicsState()
+                                                cs.setGraphicsStateParameters(gs)
+                                                cs.drawImage(img, left, bottom, w, h)
+                                                cs.restoreGraphicsState()
+                                            } else {
+                                                cs.drawImage(img, left, bottom, w, h)
+                                            }
+                                        } else {
+                                            if (overlay.fillColorArgb != null) {
+                                                if (overlay.isBehindText) {
+                                                    val gs = PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.30f }
+                                                    cs.saveGraphicsState()
+                                                    cs.setGraphicsStateParameters(gs)
+                                                    setNonStrokingColor(cs, overlay.fillColorArgb)
+                                                    cs.addRect(left, bottom, w, h)
+                                                    cs.fill()
+                                                    cs.restoreGraphicsState()
+                                                } else {
+                                                    setNonStrokingColor(cs, overlay.fillColorArgb)
+                                                    cs.addRect(left, bottom, w, h)
+                                                    cs.fill()
+                                                }
+                                            }
+
+=== PdfViewerViewModel.kt (InkStroke & BoxAnnotation creation) ===
+
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:385:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:386:    fun stageSensitiveRedaction(match: SensitiveMatch) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:387:        addOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:388:            PdfOverlay.BoxAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:389:                id = "redact_${match.id}_${System.currentTimeMillis()}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:390:                pageIndex = match.pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:391:                type = AnnotationTool.REDACT,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:392:                rect = RectF(match.rect),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:393:                colorArgb = android.graphics.Color.BLACK,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:394:                noteText = match.label
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:395:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:396:        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:397:        _uiState.update { s ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:398:            s.copy(sensitiveMatches = s.sensitiveMatches.filterNot { it.id == match.id 
+})
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:399:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:400:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:404:        if (matches.isEmpty()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:405:        matches.forEach { m ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:406:            addOverlay(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:407:                PdfOverlay.BoxAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:408:                    id = "redact_${m.id}_${System.currentTimeMillis()}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:409:                    pageIndex = m.pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:410:                    type = AnnotationTool.REDACT,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:411:                    rect = RectF(m.rect),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:412:                    colorArgb = android.graphics.Color.BLACK,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:413:                    noteText = m.label
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:414:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:415:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:416:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:417:        _uiState.update { it.copy(sensitiveMatches = emptyList()) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:418:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:419:
+
+
+
+=== PdfModels.kt (AnnotationTool enum) ===
+
+> app\src\main\java\com\propdf\editor\domain\PdfModels.kt:419:enum class AnnotationTool {
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:420:    NONE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:421:    HIGHLIGHT,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:422:    UNDERLINE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:423:    STRIKETHROUGH,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:424:    INK,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:425:    STICKY_NOTE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:426:    RECTANGLE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:427:    CIRCLE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:428:    ARROW,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:429:    TEXT_BOX,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:430:    EDIT_EXISTING_TEXT,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:431:    EDIT_OBJECTS,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:432:    EDIT_TABLES,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:433:    IMAGE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:434:    SIGNATURE,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:435:    STAMP,
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:436:    REDACT
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:437:}
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:438:
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:439:enum class PdfTextAlign {
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:440:    LEFT, CENTER, RIGHT, JUSTIFY
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:441:}
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:442:
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:443:data class ParagraphStyle(
+  app\src\main\java\com\propdf\editor\domain\PdfModels.kt:444:    val fontName: String = "Times New Roman",
+
+

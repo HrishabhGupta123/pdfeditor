@@ -21,13 +21,14 @@ import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarku
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDBorderStyleDictionary
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
  * Modular Annotator Kit: reads, writes, and deletes standard PDF annotations (`page.annotations`)
- * with generated `/AP` appearance streams so annotations stay separate from page content shapes
- * and interoperate with Adobe Acrobat, Foxit, Chrome, and other PDF readers.
+ * with local-space `/AP` appearance streams so Android PdfRenderer, Adobe Acrobat, Foxit, and
+ * Chrome all render annotations at the exact coordinates.
  */
 class PdfAnnotationKit {
 
@@ -43,9 +44,16 @@ class PdfAnnotationKit {
         rect: PDRectangle,
         draw: (PDPageContentStream) -> Unit
     ): PDAppearanceDictionary {
+        // Use local (0, 0, width, height) BBox so PDF viewers map the appearance stream
+        // directly into the annotation's `rect` without double-offsetting coordinates.
+        val localBBox = PDRectangle(0f, 0f, rect.width.coerceAtLeast(1f), rect.height.coerceAtLeast(1f))
         val apStream = PDAppearanceStream(doc).apply {
-            bBox = rect
+            cosObject.setName(COSName.TYPE, "XObject")
+            cosObject.setName(COSName.SUBTYPE, "Form")
+            cosObject.setInt(COSName.FORMTYPE, 1)
+            bBox = localBBox
             resources = PDResources()
+            setMatrix(com.tom_roush.harmony.awt.geom.AffineTransform())
         }
         PDPageContentStream(doc, apStream).use { apCs ->
             draw(apCs)
@@ -81,7 +89,7 @@ class PdfAnnotationKit {
         when (overlay) {
             is PdfOverlay.InkStroke -> {
                 if (overlay.points.size < 2) return true
-                val strokeW = (overlay.strokeWidthNorm * pw).coerceAtLeast(1f)
+                val strokeW = (overlay.strokeWidthNorm * pw).coerceAtLeast(1.5f)
                 val pad = strokeW + 2f
                 val minX = (overlay.points.minOf { it.first } * pw - pad).coerceAtLeast(0f)
                 val maxX = (overlay.points.maxOf { it.first } * pw + pad).coerceAtMost(pw)
@@ -103,6 +111,8 @@ class PdfAnnotationKit {
                     cosObject.setName(COSName.SUBTYPE, "Ink")
                     cosObject.setItem(COSName.getPDFName("InkList"), inkList)
                     annotationName = overlay.id
+                    isPrinted = true
+                    isPrinted = true
                     rectangle = rect
                     color = pdColor(overlay.colorArgb)
                     constantOpacity = alpha
@@ -122,9 +132,9 @@ class PdfAnnotationKit {
                         apCs.setLineCapStyle(1)
                         apCs.setLineJoinStyle(1)
                         val first = overlay.points.first()
-                        apCs.moveTo(first.first * pw, (1f - first.second) * ph)
+                        apCs.moveTo(first.first * pw - minX, (1f - first.second) * ph - minY)
                         for (pt in overlay.points.drop(1)) {
-                            apCs.lineTo(pt.first * pw, (1f - pt.second) * ph)
+                            apCs.lineTo(pt.first * pw - minX, (1f - pt.second) * ph - minY)
                         }
                         apCs.stroke()
                     }
@@ -160,6 +170,8 @@ class PdfAnnotationKit {
                         val alpha = if (overlay.type == AnnotationTool.HIGHLIGHT) 0.35f else 1f
                         val ann = PDAnnotationTextMarkup(subType).apply {
                             annotationName = overlay.id
+                    isPrinted = true
+                    isPrinted = true
                             rectangle = rect
                             quadPoints = quads
                             color = pdColor(overlay.colorArgb)
@@ -177,7 +189,7 @@ class PdfAnnotationKit {
                                             Color.green(overlay.colorArgb),
                                             Color.blue(overlay.colorArgb)
                                         )
-                                        apCs.addRect(left, bottom, w, h)
+                                        apCs.addRect(0f, 0f, w, h)
                                         apCs.fill()
                                     }
                                     AnnotationTool.UNDERLINE -> {
@@ -187,8 +199,8 @@ class PdfAnnotationKit {
                                             Color.blue(overlay.colorArgb)
                                         )
                                         apCs.setLineWidth(2f)
-                                        apCs.moveTo(left, bottom + 1f)
-                                        apCs.lineTo(left + w, bottom + 1f)
+                                        apCs.moveTo(0f, 1.5f)
+                                        apCs.lineTo(w, 1.5f)
                                         apCs.stroke()
                                     }
                                     else -> {
@@ -198,9 +210,9 @@ class PdfAnnotationKit {
                                             Color.blue(overlay.colorArgb)
                                         )
                                         apCs.setLineWidth(2f)
-                                        val midY = bottom + h / 2f
-                                        apCs.moveTo(left, midY)
-                                        apCs.lineTo(left + w, midY)
+                                        val midY = h / 2f
+                                        apCs.moveTo(0f, midY)
+                                        apCs.lineTo(w, midY)
                                         apCs.stroke()
                                     }
                                 }
@@ -218,9 +230,15 @@ class PdfAnnotationKit {
                             PDAnnotationSquareCircle.SUB_TYPE_CIRCLE
                         }
                         val pad = 3f
-                        val rect = PDRectangle((left - pad).coerceAtLeast(0f), (bottom - pad).coerceAtLeast(0f), w + pad * 2f, h + pad * 2f)
+                        val rectX = (left - pad).coerceAtLeast(0f)
+                        val rectY = (bottom - pad).coerceAtLeast(0f)
+                        val rect = PDRectangle(rectX, rectY, w + pad * 2f, h + pad * 2f)
+                        val localL = left - rectX
+                        val localB = bottom - rectY
                         val ann = PDAnnotationSquareCircle(subType).apply {
                             annotationName = overlay.id
+                    isPrinted = true
+                    isPrinted = true
                             rectangle = rect
                             color = pdColor(overlay.colorArgb)
                             borderStyle = PDBorderStyleDictionary().apply { width = 2.5f }
@@ -232,9 +250,9 @@ class PdfAnnotationKit {
                                 )
                                 apCs.setLineWidth(2.5f)
                                 if (overlay.type == AnnotationTool.RECTANGLE) {
-                                    apCs.addRect(left, bottom, w, h)
+                                    apCs.addRect(localL, localB, w, h)
                                 } else {
-                                    drawEllipse(apCs, left, bottom, w, h)
+                                    drawEllipse(apCs, localL, localB, w, h)
                                 }
                                 apCs.stroke()
                             }
@@ -244,10 +262,18 @@ class PdfAnnotationKit {
                     }
 
                     AnnotationTool.ARROW -> {
-                        val pad = 3f
-                        val rect = PDRectangle((left - pad).coerceAtLeast(0f), (bottom - pad).coerceAtLeast(0f), w + pad * 2f, h + pad * 2f)
+                        val pad = 6f
+                        val rectX = (left - pad).coerceAtLeast(0f)
+                        val rectY = (bottom - pad).coerceAtLeast(0f)
+                        val rect = PDRectangle(rectX, rectY, w + pad * 2f, h + pad * 2f)
+                        val x1 = left - rectX
+                        val y1 = top - rectY
+                        val x2 = (left + w) - rectX
+                        val y2 = bottom - rectY
                         val ann = PDAnnotationLine().apply {
                             annotationName = overlay.id
+                    isPrinted = true
+                    isPrinted = true
                             rectangle = rect
                             line = floatArrayOf(left, top, left + w, bottom)
                             color = pdColor(overlay.colorArgb)
@@ -259,8 +285,17 @@ class PdfAnnotationKit {
                                     Color.blue(overlay.colorArgb)
                                 )
                                 apCs.setLineWidth(2.5f)
-                                apCs.moveTo(left, top)
-                                apCs.lineTo(left + w, bottom)
+                                apCs.setLineCapStyle(1)
+                                apCs.moveTo(x1, y1)
+                                apCs.lineTo(x2, y2)
+                                val angle = atan2((y2 - y1).toDouble(), (x2 - x1).toDouble())
+                                val headLen = 10.0
+                                val a1 = angle + Math.toRadians(150.0)
+                                val a2 = angle - Math.toRadians(150.0)
+                                apCs.moveTo(x2, y2)
+                                apCs.lineTo((x2 + headLen * cos(a1)).toFloat(), (y2 + headLen * sin(a1)).toFloat())
+                                apCs.moveTo(x2, y2)
+                                apCs.lineTo((x2 + headLen * cos(a2)).toFloat(), (y2 + headLen * sin(a2)).toFloat())
                                 apCs.stroke()
                             }
                         }
@@ -272,6 +307,8 @@ class PdfAnnotationKit {
                         val noteRect = PDRectangle(left, bottom, 24f, 24f)
                         val note = PDAnnotationText().apply {
                             annotationName = overlay.id
+                    isPrinted = true
+                    isPrinted = true
                             rectangle = noteRect
                             contents = overlay.noteText
                             titlePopup = "Note"
@@ -283,11 +320,11 @@ class PdfAnnotationKit {
                                     Color.green(overlay.colorArgb),
                                     Color.blue(overlay.colorArgb)
                                 )
-                                apCs.addRect(left + 2f, bottom + 2f, 20f, 20f)
+                                apCs.addRect(2f, 2f, 20f, 20f)
                                 apCs.fill()
                                 apCs.setStrokingColor(60, 60, 60)
                                 apCs.setLineWidth(1f)
-                                apCs.addRect(left + 2f, bottom + 2f, 20f, 20f)
+                                apCs.addRect(2f, 2f, 20f, 20f)
                                 apCs.stroke()
                             }
                         }

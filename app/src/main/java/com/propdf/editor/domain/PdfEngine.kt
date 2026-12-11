@@ -1035,9 +1035,7 @@ class PdfEngine(private val context: Context) {
                     ).use { cs ->
                         for (overlay in pageOverlays) {
                             when (overlay) {
-                                is PdfOverlay.InkStroke, is PdfOverlay.BoxAnnotation -> {
-                                    annotationKit.applyAnnotationOverlay(doc, page, overlay)
-                                }
+                                is PdfOverlay.InkStroke, is PdfOverlay.BoxAnnotation -> Unit
 
                                 is PdfOverlay.TextOverlay -> {
                                     val gs = PDExtendedGraphicsState().apply {
@@ -1355,6 +1353,15 @@ class PdfEngine(private val context: Context) {
                         }
                     }
                 }
+                    for ((pageIdx, pageOverlays) in grouped) {
+                        if (pageIdx !in 0 until doc.numberOfPages) continue
+                        val targetPage = doc.getPage(pageIdx)
+                        for (overlay in pageOverlays) {
+                            if (overlay is PdfOverlay.InkStroke || overlay is PdfOverlay.BoxAnnotation) {
+                                annotationKit.applyAnnotationOverlay(doc, targetPage, overlay)
+                            }
+                        }
+                    }
                 val sec = SecurityEngine()
                 overlays.filterIsInstance<PdfOverlay.WatermarkOverlay>().forEach { wmOv ->
                     if (wmOv.isDeleted) {
@@ -1370,6 +1377,47 @@ class PdfEngine(private val context: Context) {
                     } else {
                         applyLinkInDoc(doc, lnkOv.link, lnkOv.originalRect)
                     }
+                }
+                val allDeletes = overlays.filterIsInstance<PdfOverlay.DeleteNativeAnnotation>()
+                val deletedIds = allDeletes.map { it.annotationId }.filter { it.isNotBlank() }.toSet()
+                val activeOverlayIds = overlays.filterNot { it is PdfOverlay.DeleteNativeAnnotation }.map { it.id }.toSet()
+                for (p in 0 until doc.numberOfPages) {
+                    val pg = doc.getPage(p)
+                    val pageDeletes = allDeletes.filter { it.pageIndex == p }
+                    val pw = pg.mediaBox.width.coerceAtLeast(1f)
+                    val ph = pg.mediaBox.height.coerceAtLeast(1f)
+                    pg.annotations = pg.annotations.filterNot { ann ->
+                        val n = ann.annotationName.orEmpty()
+                        val sub = ann.subtype.orEmpty()
+                        val isTargetSubtype = sub in listOf("Highlight", "Underline", "StrikeOut", "Squiggly", "Ink", "Square", "Circle", "Line", "Text")
+                        val matchesById = isTargetSubtype && ((n.isNotBlank() && n in deletedIds) || (n.isNotBlank() && n !in activeOverlayIds))
+                        val matchesLegacyRect = if (isTargetSubtype && pageDeletes.isNotEmpty()) {
+                            val b = ann.rectangle
+                            val annRect = if (b != null) {
+                                RectF(
+                                    (b.lowerLeftX / pw).coerceIn(0f, 1f),
+                                    (1f - b.upperRightY / ph).coerceIn(0f, 1f),
+                                    (b.upperRightX / pw).coerceIn(0f, 1f),
+                                    (1f - b.lowerLeftY / ph).coerceIn(0f, 1f)
+                                )
+                            } else null
+                            annRect != null && pageDeletes.any { d ->
+                                val kindOk = when (d.kind) {
+                                    PdfAnnotationKind.MARKUP -> sub.equals("Highlight", true) || sub.equals("Underline", true) || sub.equals("StrikeOut", true) || sub.equals("Squiggly", true)
+                                    PdfAnnotationKind.INK -> sub.equals("Ink", true) || sub.equals("Line", true) || sub.equals("Square", true) || sub.equals("Circle", true)
+                                    PdfAnnotationKind.NOTE -> sub.equals("Text", true)
+                                }
+                                val pad = RectF(
+                                    (d.rect.left - 0.03f).coerceAtLeast(0f),
+                                    (d.rect.top - 0.03f).coerceAtLeast(0f),
+                                    (d.rect.right + 0.03f).coerceAtMost(1f),
+                                    (d.rect.bottom + 0.03f).coerceAtMost(1f)
+                                )
+                                kindOk && (RectF.intersects(annRect, pad) || pad.contains(annRect.centerX(), annRect.centerY()))
+                            }
+                        } else false
+                        matchesById || matchesLegacyRect
+                    }.toMutableList()
                 }
                 updateSavedTableMetadata(doc, overlays)
                 updateSavedDrawingMetadata(doc, overlays)
@@ -2733,31 +2781,25 @@ class PdfEngine(private val context: Context) {
     }
 
     private fun updateSavedDrawingMetadata(doc: PDDocument, overlays: List<PdfOverlay>) {
-        val items = readSavedDrawingMeta(doc)
-        overlays.filterIsInstance<PdfOverlay.MoveGraphicObject>().filter { it.isDeleted }.forEach { mv ->
-            val cx = mv.originalRect.centerX()
-            val cy = mv.originalRect.centerY()
-            items.removeAll { (p, r) ->
-                p == mv.pageIndex &&
-                    cx in (r.left - 0.015f)..(r.right + 0.015f) &&
-                    cy in (r.top - 0.015f)..(r.bottom + 0.015f)
-            }
-        }
-        // InkStroke & Markups are now saved as native PDF annotations via PdfAnnotationKit;
-        // only clean up legacy ProPdfDrawings entries if deleted via MoveGraphicObject.
-        if (items.isEmpty()) {
+        val strokes = overlays.filterIsInstance<PdfOverlay.InkStroke>()
+        if (strokes.isEmpty()) {
             doc.documentInformation.setCustomMetadataValue("ProPdfDrawings", "")
             return
         }
         val arr = JSONArray()
-        items.forEach { (p, r) ->
+        strokes.forEach { st ->
+            val ptsArr = JSONArray()
+            st.points.forEach { (nx, ny) ->
+                ptsArr.put(JSONArray().put(nx.toDouble()).put(ny.toDouble()))
+            }
             arr.put(
                 JSONObject()
-                    .put("p", p)
-                    .put("l", r.left)
-                    .put("t", r.top)
-                    .put("r", r.right)
-                    .put("b", r.bottom)
+                    .put("id", st.id)
+                    .put("p", st.pageIndex)
+                    .put("c", st.colorArgb)
+                    .put("sw", st.strokeWidthNorm.toDouble())
+                    .put("hl", st.isHighlighter)
+                    .put("pts", ptsArr)
             )
         }
         doc.documentInformation.setCustomMetadataValue("ProPdfDrawings", arr.toString())
@@ -2810,30 +2852,25 @@ class PdfEngine(private val context: Context) {
     }
 
     private fun updateSavedMarkupMetadata(doc: PDDocument, overlays: List<PdfOverlay>) {
-        val items = readSavedMarkupMeta(doc)
-        overlays.filterIsInstance<PdfOverlay.MoveGraphicObject>().filter { it.isDeleted }.forEach { mv ->
-            val cx = mv.originalRect.centerX()
-            val cy = mv.originalRect.centerY()
-            items.removeAll { (p, r) ->
-                p == mv.pageIndex &&
-                    cx in (r.left - 0.015f)..(r.right + 0.015f) &&
-                    cy in (r.top - 0.015f)..(r.bottom + 0.015f)
-            }
-        }
-        // Markups are now saved as native PDF annotations via PdfAnnotationKit.
-        if (items.isEmpty()) {
+        val boxes = overlays.filterIsInstance<PdfOverlay.BoxAnnotation>()
+            .filter { it.type != AnnotationTool.STICKY_NOTE && it.type != AnnotationTool.REDACT }
+        if (boxes.isEmpty()) {
             doc.documentInformation.setCustomMetadataValue("ProPdfMarkups", "")
             return
         }
         val arr = JSONArray()
-        items.forEach { (p, r) ->
+        boxes.forEach { b ->
             arr.put(
                 JSONObject()
-                    .put("p", p)
-                    .put("l", r.left)
-                    .put("t", r.top)
-                    .put("r", r.right)
-                    .put("b", r.bottom)
+                    .put("id", b.id)
+                    .put("p", b.pageIndex)
+                    .put("type", b.type.name)
+                    .put("l", b.rect.left.toDouble())
+                    .put("t", b.rect.top.toDouble())
+                    .put("r", b.rect.right.toDouble())
+                    .put("b", b.rect.bottom.toDouble())
+                    .put("c", b.colorArgb)
+                    .put("txt", b.noteText)
             )
         }
         doc.documentInformation.setCustomMetadataValue("ProPdfMarkups", arr.toString())
@@ -2915,6 +2952,174 @@ class PdfEngine(private val context: Context) {
                 }
                 out
             }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun extractSavedAnnotations(file: File): List<PdfOverlay> = withContext(Dispatchers.IO) {
+        runCatching {
+            val out = mutableListOf<PdfOverlay>()
+            val knownIds = HashSet<String>()
+            PDDocument.load(file).use { doc ->
+                // 1. Sticky notes
+                val rawNotes = doc.documentInformation?.getCustomMetadataValue("ProPdfNotes")
+                if (!rawNotes.isNullOrBlank()) {
+                    val arr = JSONArray(rawNotes)
+                    for (i in 0 until arr.length()) {
+                        val o = arr.getJSONObject(i)
+                        val id = o.optString("id", "saved_note_$i")
+                        knownIds.add(id)
+                        out.add(
+                            PdfOverlay.BoxAnnotation(
+                                id = id,
+                                pageIndex = o.getInt("p"),
+                                type = AnnotationTool.STICKY_NOTE,
+                                rect = RectF(
+                                    o.getDouble("l").toFloat(),
+                                    o.getDouble("t").toFloat(),
+                                    o.getDouble("r").toFloat(),
+                                    o.getDouble("b").toFloat()
+                                ),
+                                colorArgb = o.optInt("c", 0xFFFACC15.toInt()),
+                                noteText = o.optString("txt", "")
+                            )
+                        )
+                    }
+                }
+                // 2. Saved drawings (InkStroke)
+                val rawDraw = doc.documentInformation?.getCustomMetadataValue("ProPdfDrawings")
+                if (!rawDraw.isNullOrBlank()) {
+                    val arr = JSONArray(rawDraw)
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val ptsArr = o.optJSONArray("pts") ?: continue
+                        val pts = mutableListOf<Pair<Float, Float>>()
+                        for (j in 0 until ptsArr.length()) {
+                            val pair = ptsArr.optJSONArray(j) ?: continue
+                            if (pair.length() >= 2) {
+                                pts.add(pair.getDouble(0).toFloat() to pair.getDouble(1).toFloat())
+                            }
+                        }
+                        if (pts.size >= 2) {
+                            val id = o.optString("id", "saved_ink_$i")
+                            knownIds.add(id)
+                            out.add(
+                                PdfOverlay.InkStroke(
+                                    id = id,
+                                    pageIndex = o.getInt("p"),
+                                    points = pts,
+                                    colorArgb = o.optInt("c", 0xFFEF4444.toInt()),
+                                    strokeWidthNorm = o.optDouble("sw", 0.005).toFloat(),
+                                    isHighlighter = o.optBoolean("hl", false)
+                                )
+                            )
+                        }
+                    }
+                }
+                // 3. Saved markups & shapes (BoxAnnotation)
+                val rawMarkup = doc.documentInformation?.getCustomMetadataValue("ProPdfMarkups")
+                if (!rawMarkup.isNullOrBlank()) {
+                    val arr = JSONArray(rawMarkup)
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val typeName = o.optString("type", "")
+                        val tool = runCatching { AnnotationTool.valueOf(typeName) }.getOrNull() ?: continue
+                        val id = o.optString("id", "saved_mk_$i")
+                        knownIds.add(id)
+                        out.add(
+                            PdfOverlay.BoxAnnotation(
+                                id = id,
+                                pageIndex = o.getInt("p"),
+                                type = tool,
+                                rect = RectF(
+                                    o.getDouble("l").toFloat(),
+                                    o.getDouble("t").toFloat(),
+                                    o.getDouble("r").toFloat(),
+                                    o.getDouble("b").toFloat()
+                                ),
+                                colorArgb = o.optInt("c", 0xFFFACC15.toInt()),
+                                noteText = o.optString("txt", "")
+                            )
+                        )
+                    }
+                }
+                // 4. Import standard PDF annotations (including earlier saved /Ink strokes and external app annotations)
+                for (p in 0 until doc.numberOfPages) {
+                    val page = doc.getPage(p)
+                    val pw = page.mediaBox.width.coerceAtLeast(1f)
+                    val ph = page.mediaBox.height.coerceAtLeast(1f)
+                    val nativeAnns = annotationKit.extractPageAnnotations(doc, p)
+                    page.annotations.forEachIndexed { idx, rawAnn ->
+                        if (rawAnn.subtype.equals("Ink", true)) {
+                            val id = rawAnn.annotationName?.takeIf { it.isNotBlank() } ?: "native_ann_${p}_$idx"
+                            if (id !in knownIds) {
+                                val inkList = rawAnn.cosObject.getDictionaryObject(
+                                    com.tom_roush.pdfbox.cos.COSName.getPDFName("InkList")
+                                ) as? com.tom_roush.pdfbox.cos.COSArray
+                                val comps = rawAnn.color?.components
+                                val argb = if (comps != null && comps.size >= 3) {
+                                    android.graphics.Color.rgb(
+                                        (comps[0] * 255f).toInt().coerceIn(0, 255),
+                                        (comps[1] * 255f).toInt().coerceIn(0, 255),
+                                        (comps[2] * 255f).toInt().coerceIn(0, 255)
+                                    )
+                                } else 0xFFEF4444.toInt()
+                                if (inkList != null) {
+                                    for (sIdx in 0 until inkList.size()) {
+                                        val strokeArr = inkList.getObject(sIdx) as? com.tom_roush.pdfbox.cos.COSArray ?: continue
+                                        val pts = mutableListOf<Pair<Float, Float>>()
+                                        var k = 0
+                                        while (k + 1 < strokeArr.size()) {
+                                            val xNum = strokeArr.getObject(k) as? com.tom_roush.pdfbox.cos.COSNumber
+                                            val yNum = strokeArr.getObject(k + 1) as? com.tom_roush.pdfbox.cos.COSNumber
+                                            if (xNum != null && yNum != null) {
+                                                pts.add((xNum.floatValue() / pw).coerceIn(0f, 1f) to (1f - yNum.floatValue() / ph).coerceIn(0f, 1f))
+                                            }
+                                            k += 2
+                                        }
+                                        if (pts.size >= 2) {
+                                            knownIds.add(id)
+                                            out.add(
+                                                PdfOverlay.InkStroke(
+                                                    id = if (sIdx == 0) id else "${id}_$sIdx",
+                                                    pageIndex = p,
+                                                    points = pts,
+                                                    colorArgb = argb,
+                                                    strokeWidthNorm = 0.005f,
+                                                    isHighlighter = false
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    for (na in nativeAnns) {
+                        if (na.id in knownIds) continue
+                        val mappedTool = when {
+                            na.subtype.equals("Highlight", true) -> AnnotationTool.HIGHLIGHT
+                            na.subtype.equals("Underline", true) -> AnnotationTool.UNDERLINE
+                            na.subtype.equals("StrikeOut", true) || na.subtype.equals("Squiggly", true) -> AnnotationTool.STRIKETHROUGH
+                            na.subtype.equals("Circle", true) -> AnnotationTool.CIRCLE
+                            na.subtype.equals("Line", true) -> AnnotationTool.ARROW
+                            na.subtype.equals("Square", true) -> AnnotationTool.RECTANGLE
+                            na.subtype.equals("Text", true) -> AnnotationTool.STICKY_NOTE
+                            else -> null
+                        } ?: continue
+                        out.add(
+                            PdfOverlay.BoxAnnotation(
+                                id = na.id,
+                                pageIndex = p,
+                                type = mappedTool,
+                                rect = na.rect,
+                                colorArgb = na.colorArgb,
+                                noteText = na.noteText
+                            )
+                        )
+                    }
+                }
+            }
+            out
         }.getOrDefault(emptyList())
     }
 

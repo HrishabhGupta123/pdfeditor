@@ -1,0 +1,1545 @@
+﻿
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:72:import androidx.compose.ui.unit.sp
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:73:import com.propdf.editor.data.db.SignatureEntity
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:74:
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:75:@Composable
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:76:fun SignaturePadDialog(
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:77:    savedSignatures: List<SignatureEntity>,
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:78:    onSelectSaved: (SignatureEntity) -> Unit,
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:79:    onDeleteSaved: (SignatureEntity) -> Unit = {},
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:80:    onSaveNew: (label: String, bitmap: Bitmap, saveToLibrary: Boolean) -> Unit,
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:81:    onDismiss: () -> Unit
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:82:) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:83:    val context = LocalContext.current
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:84:    var activeTab by remember { mutableIntStateOf(1) } // 0 = Type, 1 = Draw, 2 = Image
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:85:    val strokes = remember { mutableStateListOf<List<Offset>>() }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:86:    var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:87:    var canvasSize by remember { mutableStateOf(IntSize(600, 260)) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:88:    var typedName by remember { mutableStateOf("") }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:89:    var selectedTypeStyle by remember { mutableIntStateOf(0) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:90:    var label by remember { mutableStateOf("My Signature") }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:91:    var inkColorInt by remember { mutableIntStateOf(Color.BLACK) }
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:92:    var saveToLibrary by remember { mutableStateOf(true) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:93:
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:94:    var rawPhotoBitmap by remember { mutableStateOf<Bitmap?>(null) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:95:    var extractedPhotoBitmap by remember { mutableStateOf<Bitmap?>(null) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:96:    var extractSensitivity by remember { mutableFloatStateOf(0.55f) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:97:
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:98:    LaunchedEffect(rawPhotoBitmap, inkColorInt, extractSensitivity) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:99:        val raw = rawPhotoBitmap
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:100:        extractedPhotoBitmap = if (raw != null) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:101:            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:102:                extractSignatureFromPhoto(raw, inkColorInt, extractSensitivity)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:130:    AlertDialog(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:131:        onDismissRequest = onDismiss,
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:132:        title = { Text("Sign") },
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:133:        text = {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:134:            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:135:                if (savedSignatures.isNotEmpty()) {
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:136:                    Text("Saved Signatures (tap to place):", style = 
+MaterialTheme.typography.labelMedium)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:137:                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:138:                        items(savedSignatures, key = { it.id }) { sig ->
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:139:                            val bmp = remember(sig.imagePath) { 
+BitmapFactory.decodeFile(sig.imagePath) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:140:                            if (bmp != null) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:141:                                Box {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:142:                                    Column(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:143:                                        horizontalAlignment = 
+Alignment.CenterHorizontally,
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:144:                                        modifier = Modifier
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:145:                                            .border(1.dp, 
+MaterialTheme.colorScheme.outline)
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:146:                                            .clickable { onSelectSaved(sig) }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:147:                                            .padding(6.dp)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:148:                                    ) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:149:                                        Image(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:150:                                            bitmap = bmp.asImageBitmap(),
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:151:                                            contentDescription = sig.label,
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:152:                                            modifier = Modifier.size(88.dp, 46.dp)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:153:                                        )
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:154:                                    }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:155:                                    Box(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:156:                                        modifier = Modifier
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:157:                                            .align(Alignment.TopEnd)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:158:                                            .size(18.dp)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:159:                                            
+.background(androidx.compose.ui.graphics.Color(0xFFEF4444), CircleShape)
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:160:                                            .clickable { onDeleteSaved(sig) },
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:161:                                        contentAlignment = Alignment.Center
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:162:                                    ) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:163:                                        Icon(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:164:                                            Icons.Default.Close,
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:165:                                            contentDescription = "Delete signature",
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:166:                                            tint = 
+androidx.compose.ui.graphics.Color.White,
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:167:                                            modifier = Modifier.size(12.dp)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:168:                                        )
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:169:                                    }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:170:                                }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:397:                    }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:398:                }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:399:
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:400:                Row(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:401:                    verticalAlignment = Alignment.CenterVertically,
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:402:                    modifier = Modifier.clickable { saveToLibrary = !saveToLibrary }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:403:                ) {
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:404:                    Checkbox(checked = saveToLibrary, onCheckedChange = { 
+saveToLibrary = it })
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:405:                    Text("Save signature", style = MaterialTheme.typography.bodySmall)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:406:                }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:407:            }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:408:        },
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:409:        confirmButton = {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:410:            TextButton(
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:411:                onClick = {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:412:                    val bmp = when (activeTab) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:413:                        0 -> renderTypedSignatureToBitmap(typedName.trim(), 
+inkColorInt, selectedTypeStyle)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:414:                        1 -> renderStrokesToBitmap(strokes, canvasSize, inkColorInt)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:415:                        else -> extractedPhotoBitmap ?: return@TextButton
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:417:                    val sigLabel = when (activeTab) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:418:                        0 -> typedName.trim().take(18)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:419:                        2 -> "Photo Sign"
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:420:                        else -> label.ifBlank { "Signature" }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:421:                    }
+> app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:422:                    onSaveNew(sigLabel, bmp, saveToLibrary)
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:423:                },
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:424:                enabled = canApply
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:425:            ) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:426:                Text("Apply")
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:427:            }
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:428:        },
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:429:        dismissButton = {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:430:            Row {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:431:                if (activeTab == 1) {
+  app\src\main\java\com\propdf\editor\ui\editor\SignaturePadDialog.kt:432:                    TextButton(onClick = { strokes.clear() }) { Text("Clear") }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:20:import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:21:import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:22:import androidx.compose.material.icons.automirrored.filled.RotateRight
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:23:import androidx.compose.material.icons.filled.Add
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:24:import androidx.compose.material.icons.filled.Delete
+> app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:25:import androidx.compose.material.icons.filled.Save
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:26:import androidx.compose.material3.Card
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:27:import androidx.compose.material3.ExperimentalMaterial3Api
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:28:import androidx.compose.material3.Icon
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:29:import androidx.compose.material3.IconButton
+> app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:30:import androidx.compose.material3.LinearProgressIndicator
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:31:import androidx.compose.material3.MaterialTheme
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:32:import androidx.compose.material3.Scaffold
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:33:import androidx.compose.material3.SnackbarHost
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:34:import androidx.compose.material3.SnackbarHostState
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:35:import androidx.compose.material3.Text
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:36:import androidx.compose.material3.TopAppBar
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:37:import androidx.compose.runtime.Composable
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:38:import androidx.compose.runtime.LaunchedEffect
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:39:import androidx.compose.runtime.getValue
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:40:import androidx.compose.runtime.mutableStateListOf
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:112:                        scope.launch {
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:113:                            isBusy = true
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:114:                            pdfEngine.reorganizePages(file, pageOrder.toList(), 
+rotations.toMap(), file)
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:115:                                .onSuccess {
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:116:                                    fileRepository.registerPdfFile(file, file.name)
+> app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:117:                                    snackbarHostState.showSnackbar("Pages saved")
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:118:                                    onBack()
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:119:                                }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:120:                                .onFailure {
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:121:                                    snackbarHostState.showSnackbar("Error: 
+${it.message}")
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:122:                                }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:123:                            isBusy = false
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:124:                        }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:125:                    }) {
+> app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:126:                        Icon(Icons.Default.Save, contentDescription = "Save Order")
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:127:                    }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:128:                }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:129:            )
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:130:        },
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:131:        snackbarHost = { SnackbarHost(snackbarHostState) }
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:132:    ) { padding ->
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:133:        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+> app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:134:            if (isBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:135:
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:136:            LazyVerticalGrid(
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:137:                columns = GridCells.Adaptive(150.dp),
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:138:                contentPadding = PaddingValues(12.dp),
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:139:                horizontalArrangement = Arrangement.spacedBy(10.dp),
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:140:                verticalArrangement = Arrangement.spacedBy(10.dp)
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:141:            ) {
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:142:                itemsIndexed(pageOrder, key = { idx, origPage -> 
+"${idx}_$origPage" }) { index, origPage ->
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:143:                    val rot = rotations[origPage] ?: 0
+  app\src\main\java\com\propdf\editor\ui\organizer\PageOrganizerScreen.kt:144:                    Card {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:32:import androidx.compose.material3.AlertDialog
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:33:import androidx.compose.material3.Card
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:34:import androidx.compose.material3.ExperimentalMaterial3Api
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:35:import androidx.compose.material3.Icon
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:36:import androidx.compose.material3.IconButton
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:37:import androidx.compose.material3.LinearProgressIndicator
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:38:import androidx.compose.material3.MaterialTheme
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:39:import androidx.compose.material3.OutlinedTextField
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:40:import androidx.compose.material3.RadioButton
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:41:import androidx.compose.material3.Scaffold
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:42:import androidx.compose.material3.SnackbarHost
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:43:import androidx.compose.material3.SnackbarHostState
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:44:import androidx.compose.material3.Text
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:45:import androidx.compose.material3.TextButton
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:46:import androidx.compose.material3.TopAppBar
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:47:import androidx.compose.runtime.Composable
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:113:            isBusy = false
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:114:        }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:115:    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:116:
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:117:    var pendingExportFiles by remember { mutableStateOf<List<Pair<File, String>>>(emptyList()) 
+}
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:118:    val saveFolderLauncher = rememberLauncherForActivityResult(
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:119:        ActivityResultContracts.OpenDocumentTree()
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:120:    ) { treeUri: Uri? ->
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:121:        val files = pendingExportFiles
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:122:        pendingExportFiles = emptyList()
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:123:        if (treeUri == null || files.isEmpty()) return@rememberLauncherForActivityResult
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:124:        scope.launch {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:125:            isBusy = true
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:126:            container.converterEngine.saveFilesToTreeUri(treeUri, files)
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:127:                .onSuccess { count ->
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:128:                    snackbarHostState.showSnackbar("Saved $count file(s) to selected folder")
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:129:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:130:                .onFailure { err ->
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:131:                    snackbarHostState.showSnackbar("Folder save failed: ${err.message}")
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:132:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:133:            isBusy = false
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:134:        }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:135:    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:136:
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:137:    var pendingToPdfType by remember { mutableStateOf<String?>(null) }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:138:    val toPdfFilePicker = rememberLauncherForActivityResult(
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:139:        ActivityResultContracts.OpenDocument()
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:140:    ) { uri: Uri? ->
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:141:        val kind = pendingToPdfType
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:303:                        .onSuccess {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:304:                            if (pendingAction == PendingPdfAction.PDF_TO_PDFA) {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:305:                                container.fileRepository.registerPdfFile(it, it.name)
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:306:                            }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:307:                            pendingExportFiles = listOf(it to mime)
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:308:                            saveFolderLauncher.launch(null)
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:309:                        }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:310:                        .onFailure { snackbarHostState.showSnackbar("$label failed: 
+${it.message}") }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:311:                    isBusy = false
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:312:                    pendingAction = null
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:313:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:314:                PendingPdfAction.PDF_TO_TEXT -> {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:315:                    isBusy = true
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:316:                    val out = container.fileRepository.uniqueFile(
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:317:                        container.fileRepository.workspaceDir,
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:318:                        "${src.nameWithoutExtension}.txt"
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:327:                    isBusy = true
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:328:                    val dir = File(container.fileRepository.workspaceDir, 
+"${src.nameWithoutExtension}_jpg")
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:329:                    container.converterEngine.pdfToImages(src, dir, "JPG")
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:330:                        .onSuccess { list ->
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:331:                            pendingExportFiles = list.map { it to "image/jpeg" }
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:332:                            saveFolderLauncher.launch(null)
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:333:                        }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:334:                        .onFailure { snackbarHostState.showSnackbar("Export failed: 
+${it.message}") }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:335:                    isBusy = false
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:336:                    pendingAction = null
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:337:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:338:                null -> Unit
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:339:            }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:340:        }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:341:    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:342:
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:374:            )
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:375:        },
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:376:        snackbarHost = { SnackbarHost(snackbarHostState) }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:377:    ) { padding ->
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:378:        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:379:            if (isBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:380:
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:381:            LazyColumn(
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:382:                contentPadding = PaddingValues(16.dp),
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:383:                verticalArrangement = Arrangement.spacedBy(10.dp)
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:384:            ) {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:385:                item { SectionHeader("Organize & Combine") }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:386:                item {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:387:                    ToolRow("Merge PDFs", "Combine 2 or more PDFs into one", 
+Icons.Default.MergeType) {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:388:                        mergeLauncher.launch(arrayOf("application/pdf"))
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:389:                    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:494:                        pendingAction = PendingPdfAction.PDF_TO_XLSX
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:495:                        singlePdfPicker.launch(arrayOf("application/pdf"))
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:496:                    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:497:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:498:                item {
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:499:                    ToolRow("PDF to PDF/A", "Save an archival PDF/A-1b compliant copy", 
+Icons.Default.BrandingWatermark) {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:500:                        pendingAction = PendingPdfAction.PDF_TO_PDFA
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:501:                        singlePdfPicker.launch(arrayOf("application/pdf"))
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:502:                    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:503:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:504:                item {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:505:                    ToolRow("PDF to HTML (.html)", "Export PDF pages as a responsive HTML 
+file", Icons.Default.Html) {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:506:                        pendingAction = PendingPdfAction.PDF_TO_HTML
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:507:                        singlePdfPicker.launch(arrayOf("application/pdf"))
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:508:                    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:509:                }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:619:                                    "${targetFile.nameWithoutExtension}_protected.pdf"
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:620:                                )
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:621:                                container.securityEngine.protectPdf(targetFile, out, pwd, pwd)
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:622:                                    .onSuccess {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:623:                                        container.fileRepository.registerPdfFile(it, it.name)
+> app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:624:                                        snackbarHostState.showSnackbar("Protected PDF saved: 
+${it.name}")
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:625:                                    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:626:                                    .onFailure { snackbarHostState.showSnackbar("Protect 
+failed: ${it.message}") }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:627:                                isBusy = false
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:628:                            }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:629:                        }) { Text("Encrypt") }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:630:                    },
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:631:                    dismissButton = {
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:632:                        TextButton(onClick = { selectedPdfForDialog = null; pendingAction = 
+null }) { Text("Cancel") }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:633:                    }
+  app\src\main\java\com\propdf\editor\ui\tools\ToolsScreen.kt:634:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:117:import androidx.compose.material.icons.filled.HorizontalRule
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:118:import androidx.compose.material.icons.filled.PictureAsPdf
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:119:import androidx.compose.material.icons.filled.Print
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:120:import androidx.compose.material.icons.filled.RadioButtonUnchecked
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:121:import androidx.compose.material.icons.filled.RotateRight
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:122:import androidx.compose.material.icons.filled.Save
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:123:import androidx.compose.material.icons.filled.SaveAs
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:124:import androidx.compose.material.icons.filled.SelectAll
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:125:import androidx.compose.material.icons.filled.Search
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:126:import androidx.compose.material.icons.filled.Share
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:127:import androidx.compose.material.icons.filled.Star
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:128:import androidx.compose.material.icons.filled.StarBorder
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:129:import androidx.compose.material.icons.filled.TextFields
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:130:import androidx.compose.material.icons.filled.Verified
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:131:import androidx.compose.material.icons.filled.ViewAgenda
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:132:import androidx.compose.material.icons.filled.ViewDay
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:133:import androidx.compose.material.icons.filled.Visibility
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:140:import androidx.compose.material3.ExperimentalMaterial3Api
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:141:import androidx.compose.material3.FilterChip
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:142:import androidx.compose.material3.HorizontalDivider
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:143:import androidx.compose.material3.Icon
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:144:import androidx.compose.material3.IconButton
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:145:import androidx.compose.material3.LinearProgressIndicator
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:146:import androidx.compose.material3.ListItem
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:147:import androidx.compose.material3.MaterialTheme
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:148:import androidx.compose.material3.ModalBottomSheet
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:149:import androidx.compose.material3.OutlinedTextField
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:150:import androidx.compose.material3.RadioButton
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:151:import androidx.compose.material3.Scaffold
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:152:import androidx.compose.material3.Slider
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:153:import androidx.compose.material3.SnackbarHost
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:154:import androidx.compose.material3.SnackbarHostState
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:155:import androidx.compose.material3.Surface
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:271:    onBack: () -> Unit,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:272:    onOpenOrganizer: (String) -> Unit,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:273:    viewModel: PdfViewerViewModel = viewModel()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:274:) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:275:    val state by viewModel.uiState.collectAsState()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:276:    val savedSignatures by viewModel.savedSignatures.collectAsState(initial = emptyList())
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:277:    val context = LocalContext.current
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:278:    val snackbarHostState = remember { SnackbarHostState() }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:279:    val listState = rememberLazyListState()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:280:    val scope = rememberCoroutineScope()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:281:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:282:    var showThreeDotSheet by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:283:    var showViewSettingsInSheet by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:284:    var showCommentListDialog by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:285:    var showCompressDialog by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:286:    var showPasswordDialog by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:361:        ActivityResultContracts.OpenDocumentTree()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:362:    ) { treeUri: Uri? ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:363:        val files = pendingViewerExportFiles
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:364:        pendingViewerExportFiles = emptyList()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:365:        if (treeUri != null && files.isNotEmpty()) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:366:            viewModel.saveExportedToFolder(treeUri, files)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:367:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:368:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:369:    var showMoreToolsSheet by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:370:    var showAnnotationsSheet by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:371:    var showHeaderFooterBar by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:372:    var hfInitialTab by remember { mutableStateOf(2) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:373:    var showHeaderFooterDialog by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:374:    var detectedHeaderFooter by remember { 
+mutableStateOf<com.propdf.editor.domain.DetectedHeaderFooter?>(null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:375:    var hfActiveZone by remember { mutableStateOf<String?>(null) } // "HEADER" or "FOOTER"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:376:    var showHfMarginBar by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:627:        if (showHeaderFooterBar && pushUndo) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:628:            viewModel.syncHeaderFooterTextRectAcrossPages(block, clampedRect, targetPages 
+= hfTargetPages)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:629:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:630:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:631:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:632:    val saveCopyLauncher = rememberLauncherForActivityResult(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:633:        ActivityResultContracts.CreateDocument("application/pdf")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:634:    ) { destUri: Uri? ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:635:        if (destUri != null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:636:            scope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:637:                fileRepository.exportToUri(File(state.filePath), destUri)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:638:                    .onSuccess { snackbarHostState.showSnackbar("Saved copy to device") }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:639:                    .onFailure { snackbarHostState.showSnackbar("Save copy failed: 
+${it.message}") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:640:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:641:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:642:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:643:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:644:    LaunchedEffect(filePath) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:645:        viewModel.loadDocument(filePath)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:646:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:647:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:648:    LaunchedEffect(state.statusMessage) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:649:        state.statusMessage?.let {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:946:                            contentDescription = "Redo",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:947:                            tint = if (state.canRedo) Color.White else 
+Color.White.copy(alpha = 0.35f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:948:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:949:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:950:                    if (state.canUndo && !isEditBar) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:951:                        IconButton(onClick = { viewModel.saveChanges() }) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:952:                            Icon(Icons.Default.Save, contentDescription = "Save", tint = 
+ActiveAccent)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:953:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:954:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:955:                    if (!isEditBar) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:956:                        IconButton(onClick = { showAnnotationsSheet = true }) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:957:                            Icon(Icons.Default.ChatBubbleOutline, contentDescription = 
+"Annotations", tint = Color.White)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:958:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:959:                        IconButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:960:                            showViewSettingsInSheet = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:961:                            showThreeDotSheet = true
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:962:                        }) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2507:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2508:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2509:                LinkBottomPanel(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2510:                    draft = linkDraft,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2511:                    pageLinks = pageLinks,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2512:                    isLoading = state.isLoadingLinks,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2513:                    isAddingOrEditing = linkAddingOrEditing,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2514:                    isMoveMode = isLinkMoveMode,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2515:                    activeSubPanel = linkSubPanel,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2516:                    pageCount = state.pageCount,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2517:                    currentPage = state.currentPage,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2518:                    resolvedPageCount = resolvedLinkPages?.size ?: state.pageCount,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2519:                    onStartAdd = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2520:                        linkDraft = LinkDraftConfig(targetPage = state.currentPage)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2521:                        linkAddingOrEditing = true
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2522:                        linkSubPanel = null
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2598:                .fillMaxSize()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2599:                .padding(padding)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2600:                .background(CanvasDarkBg)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2601:        ) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2602:            if (state.isBusy && state.busyMessage == null) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2603:                LinearProgressIndicator(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2604:                    modifier = Modifier
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2605:                        .fillMaxWidth()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2606:                        .align(Alignment.TopCenter),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2607:                    color = ActiveAccent
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2608:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2609:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2610:            androidx.compose.animation.AnimatedVisibility(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2611:                visible = state.busyMessage != null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2612:                enter = androidx.compose.animation.fadeIn() + 
+androidx.compose.animation.scaleIn(initialScale = 0.92f),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2613:                exit = androidx.compose.animation.fadeOut() + 
+androidx.compose.animation.scaleOut(targetScale = 0.92f),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2636:                        Column(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2637:                            horizontalAlignment = Alignment.CenterHorizontally,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2638:                            verticalArrangement = Arrangement.spacedBy(12.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2639:                            modifier = Modifier.padding(horizontal = 28.dp, vertical = 
+22.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2640:                        ) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2641:                            androidx.compose.material3.CircularProgressIndicator(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2642:                                color = ActiveAccent,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2643:                                modifier = Modifier.size(34.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2644:                                strokeWidth = 3.dp
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2645:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2646:                            Text(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2647:                                text = state.busyMessage ?: "Applying changes...",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2648:                                color = Color.White,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2649:                                fontSize = 14.sp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2650:                                fontWeight = FontWeight.Medium
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2651:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3370:                        verticalAlignment = Alignment.CenterVertically,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3371:                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3372:                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3373:                    ) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3374:                        if (detectingLabel != null) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3375:                            androidx.compose.material3.CircularProgressIndicator(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3376:                                modifier = Modifier.size(13.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3377:                                strokeWidth = 1.8.dp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3378:                                color = ActiveAccent
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3379:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3380:                            Text(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3381:                                text = detectingLabel,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3382:                                color = ActiveAccent,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3383:                                fontSize = 12.sp
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3384:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3385:                        } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3413:                        Row(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3414:                            verticalAlignment = Alignment.CenterVertically,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3415:                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3416:                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 
+14.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3417:                        ) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3418:                            androidx.compose.material3.CircularProgressIndicator(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3419:                                modifier = Modifier.size(20.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3420:                                strokeWidth = 2.4.dp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3421:                                color = ActiveAccent
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3422:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3423:                            Text(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3424:                                text = state.busyMessage ?: "Loading...",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3425:                                color = Color.White,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3426:                                fontSize = 14.sp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3427:                                fontWeight = FontWeight.Medium
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3428:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3429:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3430:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3431:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3432:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3433:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3434:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3621:                    HorizontalDivider(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3622:                        color = Color.White.copy(alpha = 0.12f),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3623:                        modifier = Modifier.padding(vertical = 6.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3624:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3625:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3626:                    SheetActionRow("Save a copy", Icons.Default.SaveAs) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3627:                        showThreeDotSheet = false
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3628:                        saveCopyLauncher.launch(state.fileName.ifBlank { "Document.pdf" 
+})
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3629:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3630:                    SheetActionRow("Print", Icons.Default.Print) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3631:                        showThreeDotSheet = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3632:                        printPdfFile(context, File(state.filePath))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3633:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3634:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3635:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3636:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3637:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3638:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3641:        AlertDialog(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3642:            onDismissRequest = { showCommentListDialog = false },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3643:            title = { Text("Annotations & Comments (${state.overlays.size})") },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3644:            text = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3645:                if (state.overlays.isEmpty()) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3646:                    Text("No unsaved annotations or comments yet.")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3647:                } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3648:                    LazyColumn(modifier = Modifier.height(260.dp)) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3649:                        items(state.overlays) { item ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3650:                            val desc = when (item) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3651:                                is PdfOverlay.BoxAnnotation -> "Page ${item.pageIndex + 
+1}: ${item.type.name} ${item.noteText}"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3652:                                is PdfOverlay.InkStroke -> "Page ${item.pageIndex + 1}: 
+Freehand Drawing"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3653:                                is PdfOverlay.TextOverlay -> "Page ${item.pageIndex + 
+1}: Text \"${item.text}\""
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3654:                                is PdfOverlay.ImageOverlay -> "Page ${item.pageIndex + 
+1}: Image/Signature"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3655:                                is PdfOverlay.StampOverlay -> "Page ${item.pageIndex + 
+1}: Stamp ${item.stamp.label}"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3656:                                is PdfOverlay.ReplaceTextBlock -> "Page ${item.pageIndex 
++ 1}: Edited Text"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4218:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4219:    if (showAnnotationsSheet) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4220:        LaunchedEffect(showAnnotationsSheet, state.pageCount) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4221:            viewModel.loadAllPageAnnotationsForRecords()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4222:        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4223:        val allRecords = remember(state.savedAnnotationsByPage, state.overlays, 
+state.textBlocksByPage) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4224:            viewModel.buildAnnotationRecords(state)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4225:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4226:        var selectedCategory by remember { 
+mutableStateOf<AnnotationRecordCategory?>(null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4227:        var searchQuery by remember { mutableStateOf("") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4228:        var editingNoteRec by remember { mutableStateOf<AnnotationRecord?>(null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4229:        val filteredRecords = remember(allRecords, selectedCategory, searchQuery) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4230:            allRecords.filter { rec ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4231:                (selectedCategory == null || rec.category == selectedCategory) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4232:                    (searchQuery.isBlank() || rec.textSnippet.contains(searchQuery, 
+ignoreCase = true) ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4233:                        rec.category.label.contains(searchQuery, ignoreCase = true))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4332:                                            .clip(CircleShape)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4333:                                            .background(Color(rec.colorArgb))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4334:                                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4335:                                    Column(modifier = Modifier.weight(1f)) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4336:                                        Text(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4337:                                            text = "Page ${rec.pageIndex + 1} • 
+${rec.category.label} • ${if (rec.isSavedInPdf) "Saved" else "Unsaved"}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4338:                                            style = MaterialTheme.typography.labelSmall,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4339:                                            color = MaterialTheme.colorScheme.primary
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4340:                                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4341:                                        Text(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4342:                                            text = rec.textSnippet,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4343:                                            style = MaterialTheme.typography.bodySmall,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4344:                                            maxLines = 2,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4345:                                            overflow = TextOverflow.Ellipsis
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4346:                                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4347:                                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4381:                },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4382:                confirmButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4383:                    TextButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4384:                        viewModel.updateNoteRecordText(noteRec, draft)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4385:                        editingNoteRec = null
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4386:                    }) { Text("Save") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4387:                },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4388:                dismissButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4389:                    TextButton(onClick = { editingNoteRec = null }) { Text("Cancel") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4390:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4391:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4392:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4393:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4394:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4395:    if (showJumpPageDialog) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4396:        var pageInput by remember { mutableStateOf("${state.currentPage + 1}") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4601:        onDismiss = { showHeaderFooterDialog = false }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4602:    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4603:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4604:    if (showSignatureDialog) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4605:        SignaturePadDialog(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4606:            savedSignatures = savedSignatures,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4607:            onSelectSaved = { sig ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4608:                showSignatureDialog = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4609:                pendingIsSignature = true
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4610:                pendingImagePath = sig.imagePath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4611:            },
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4612:            onDeleteSaved = { sig ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4613:                viewModel.deleteSavedSignature(sig)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4614:            },
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4615:            onSaveNew = { label, bmp, saveToLibrary ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4616:                showSignatureDialog = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4617:                pendingIsSignature = true
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4618:                if (saveToLibrary) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4619:                    viewModel.saveSignatureForPlacement(label, bmp) { savedPath ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4620:                        pendingImagePath = savedPath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4621:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4622:                } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4623:                    val tmpFile = java.io.File(context.cacheDir, 
+"sig_tmp_${System.currentTimeMillis()}.png")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4624:                    java.io.FileOutputStream(tmpFile).use { out ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4625:                        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, 
+out)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4626:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4627:                    pendingImagePath = tmpFile.absolutePath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4628:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4629:            },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4630:            onDismiss = { showSignatureDialog = false }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4678:            },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4679:            confirmButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4680:                TextButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4681:                    viewModel.updateNoteOverlay(note.id, editNoteText)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4682:                    editingNoteOverlay = null
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4683:                }) { Text("Save") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4684:            },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4685:            dismissButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4686:                Row {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4687:                    TextButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4688:                        viewModel.deleteOverlayById(note.id)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4689:                        editingNoteOverlay = null
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4690:                    }) { Text("Delete", color = Color(0xFFEF4444)) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4691:                    TextButton(onClick = { editingNoteOverlay = null }) { Text("Cancel") 
+}
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4692:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4693:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5108:            },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5109:            confirmButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5110:                if (state.formFields.isNotEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5111:                    TextButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5112:                        showFormsDialog = false
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5113:                        viewModel.saveFormUpdates(updates.toMap())
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5114:                    }) { Text("Save Form") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5115:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5116:            },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5117:            dismissButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5118:                TextButton(onClick = { showFormsDialog = false }) { Text("Close") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5119:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5120:        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5121:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5122:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5123:    if (showSearchSheet) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5124:        ModalBottomSheet(onDismissRequest = { showSearchSheet = false }) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5285:                },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5286:                confirmButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5287:                    TextButton(onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5288:                        onRenameBookmark(bm.title, bm.pageIndex, renameBmText)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5289:                        editingBm = null
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5290:                    }) { Text("Save") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5291:                },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5292:                dismissButton = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5293:                    TextButton(onClick = { editingBm = null }) { Text("Cancel") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5294:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5295:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5296:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5297:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5298:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5299:    if (state.isPasswordRequired || showUnlockDialog) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5300:        var pwd by remember { mutableStateOf("") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8552:                                        for (wStr in words) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8553:                                            
+drawContext.canvas.nativeCanvas.drawText(wStr, wx, baselineY, layout.paint)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8554:                                            wx += layout.paint.measureText(wStr) + gap
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8555:                                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8556:                                    } else {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8557:                                        drawContext.canvas.nativeCanvas.save()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8558:                                        drawContext.canvas.nativeCanvas.translate(left + 
+indentPx, curY + yShiftPx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8559:                                        layout.draw(drawContext.canvas.nativeCanvas)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8560:                                        drawContext.canvas.nativeCanvas.restore()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8561:                                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8562:                                } else {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8563:                                    drawContext.canvas.nativeCanvas.save()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8564:                                    drawContext.canvas.nativeCanvas.translate(left + 
+indentPx, curY + yShiftPx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8565:                                    layout.draw(drawContext.canvas.nativeCanvas)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8566:                                    drawContext.canvas.nativeCanvas.restore()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8567:                                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8568:                            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8569:                            curY += advanceH
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8570:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8571:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8572:                    is PdfOverlay.MoveGraphicObject -> {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8573:                        if (!overlay.isDeleted) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9862:                    if (isDetecting) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9863:                        Row(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9864:                            verticalAlignment = Alignment.CenterVertically,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9865:                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9866:                        ) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9867:                            androidx.compose.material3.CircularProgressIndicator(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9868:                                modifier = Modifier.size(16.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9869:                                strokeWidth = 2.dp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9870:                                color = ActiveAccent
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9871:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9872:                            Text("Scanning for watermarks...", color = 
+Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9873:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9874:                    } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9875:                        Text("No watermark found", color = Color.White.copy(alpha = 
+0.85f), fontSize = 13.sp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9876:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9877:                    androidx.compose.material3.Button(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10229:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10230:@Composable
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10231:private fun LinkBottomPanel(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10232:    draft: LinkDraftConfig,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10233:    pageLinks: List<PdfLinkAnnotation>,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10234:    isLoading: Boolean,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10235:    isAddingOrEditing: Boolean,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10236:    isMoveMode: Boolean,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10237:    activeSubPanel: String?,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10238:    pageCount: Int,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10239:    currentPage: Int,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10240:    resolvedPageCount: Int,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10241:    onStartAdd: () -> Unit,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10242:    onEditTarget: () -> Unit,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10243:    onToggleMove: () -> Unit,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10244:    onToggleSubPanel: (String) -> Unit,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10382:                        .fillMaxWidth()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10383:                        .padding(horizontal = 14.dp, vertical = 10.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10384:                    verticalAlignment = Alignment.CenterVertically,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10385:                    horizontalArrangement = Arrangement.SpaceBetween
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10386:                ) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10387:                    if (isLoading && pageLinks.isEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10388:                        Row(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10389:                            verticalAlignment = Alignment.CenterVertically,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10390:                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10391:                        ) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10392:                            androidx.compose.material3.CircularProgressIndicator(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10393:                                modifier = Modifier.size(16.dp),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10394:                                strokeWidth = 2.dp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10395:                                color = ActiveAccent
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10396:                            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10397:                            Text("Scanning for links...", color = 
+Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10398:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10399:                    } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10400:                        val statusTxt = if (pageLinks.isEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10401:                            "No links found on page ${currentPage + 1}"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:10402:                        } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:19:import com.propdf.editor.domain.ParagraphStyle
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:20:import com.propdf.editor.domain.PdfGraphicObject
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:21:import com.propdf.editor.domain.PdfDetectedTable
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:22:import com.propdf.editor.domain.PdfOutlineItem
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:23:import com.propdf.editor.domain.PdfAnnotationKind
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:24:import com.propdf.editor.domain.PdfSavedAnnotation
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:25:import com.propdf.editor.domain.PdfOverlay
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:26:import com.propdf.editor.domain.PdfSearchMatch
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:27:import com.propdf.editor.domain.PdfTextAlign
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:28:import com.propdf.editor.domain.PdfTextBlock
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:29:import com.propdf.editor.domain.StampType
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:30:import com.propdf.editor.domain.StyledParagraph
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:31:import com.propdf.editor.domain.DetectedWatermark
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:32:import com.propdf.editor.domain.LinkDraftConfig
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:33:import com.propdf.editor.domain.PdfLinkAnnotation
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:34:import com.propdf.editor.domain.SensitiveMatch
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:74:    val selectedObjectId: String? = null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:75:    val selectedImageOverlayId: String? = null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:76:    val detectedPageNumberBlocks: Map<Int, PdfTextBlock> = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:77:    val detectedWatermark: DetectedWatermark = DetectedWatermark(isPresent = false),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:78:    val isDetectingWatermark: Boolean = false,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:79:    val isLoadingLinks: Boolean = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:80:    val linksByPage: Map<Int, List<PdfLinkAnnotation>> = emptyMap(),
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:81:    val savedAnnotationsByPage: Map<Int, List<PdfSavedAnnotation>> = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:82:    val isPasswordRequired: Boolean = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:83:    val isEncrypted: Boolean = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:84:    val passwordError: String? = null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:85:    val sensitiveMatches: List<SensitiveMatch> = emptyList(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:86:    val pageBitmaps: Map<Int, Bitmap> = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:87:    val reloadVersion: Int = 0,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:88:    val canUndo: Boolean = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:89:    val canRedo: Boolean = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:90:)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:91:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:98:    private val fileRepo = container.fileRepository
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:99:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:100:    private val _uiState = MutableStateFlow(PdfViewerUiState())
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:101:    val uiState: StateFlow<PdfViewerUiState> = _uiState.asStateFlow()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:102:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:103:    val savedSignatures = fileRepo.observeSignatures()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:104:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:105:    private val undoStack = mutableListOf<List<PdfOverlay>>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:106:    private val redoStack = mutableListOf<List<PdfOverlay>>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:107:    private val stripBitmapJobs = mutableMapOf<Int, kotlinx.coroutines.Job>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:108:    private val extractedTextPages = mutableSetOf<Int>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:109:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:110:    private fun mergeExtractedBlocks(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:111:        blocksMap: MutableMap<Int, List<PdfTextBlock>>,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:112:        pageIndex: Int,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:113:        pdfBlocks: List<PdfTextBlock>
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:159:                return@launch
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:160:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:161:            val encrypted = securityEngine.isPdfEncrypted(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:162:            val outline = pdfEngine.extractOutline(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:163:            val forms = pdfEngine.getFormFields(file)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:164:            val savedNotes = pdfEngine.extractSavedNotes(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:165:            val entity = fileRepo.registerPdfFile(file, file.name)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:166:            _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:167:                it.copy(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:168:                    fileSizeBytes = file.length(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:169:                    isStarred = entity.isStarred,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:170:                    pageCount = count,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:171:                    isEncrypted = encrypted,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:172:                    outline = outline,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:173:                    formFields = forms,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:174:                    overlays = savedNotes,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:175:                    isBusy = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:176:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:177:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:178:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:179:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:180:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:181:    fun requestPageBitmap(pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:182:        val path = _uiState.value.filePath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:183:        if (path.isBlank() || _uiState.value.pageBitmaps.containsKey(pageIndex)) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:184:        val hasStrippedEdits = isEditingWatermarkPreview || 
+_uiState.value.overlays.any {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:199:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:200:    fun setCurrentPage(pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:201:        _uiState.update { it.copy(currentPage = pageIndex) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:202:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:203:            if (_uiState.value.filePath.isNotBlank()) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:204:                fileRepo.updateReadingProgress(_uiState.value.filePath, pageIndex)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:205:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:206:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:207:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:208:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:209:    fun toggleNightMode() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:210:        _uiState.update { it.copy(nightMode = !it.nightMode) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:211:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:212:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:213:    fun setViewMode(mode: PdfViewMode) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:214:        _uiState.update { it.copy(viewMode = mode) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:275:                    tempOut.copyTo(file, overwrite = true)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:276:                    tempOut.delete()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:277:                    val count = pdfEngine.getPageCount(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:278:                    val outline = pdfEngine.extractOutline(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:279:                    val forms = pdfEngine.getFormFields(file)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:280:                    val savedNotes = pdfEngine.extractSavedNotes(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:281:                    val entity = fileRepo.registerPdfFile(file, file.name)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:282:                    _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:283:                        it.copy(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:284:                            fileSizeBytes = file.length(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:285:                            isStarred = entity.isStarred,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:286:                            pageCount = count,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:287:                            outline = outline,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:288:                            formFields = forms,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:289:                            overlays = savedNotes,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:290:                            pageBitmaps = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:291:                            reloadVersion = it.reloadVersion + 1,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:292:                            isPasswordRequired = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:293:                            isEncrypted = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:294:                            passwordError = null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:295:                            isBusy = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:296:                            busyMessage = null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:297:                            statusMessage = "PDF unlocked"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:298:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:299:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:456:            val out = fileRepo.uniqueFile(fileRepo.workspaceDir, 
+"${file.nameWithoutExtension}_protected.pdf")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:457:            securityEngine.protectPdf(file, out, password, password)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:458:                .onSuccess {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:459:                    fileRepo.registerPdfFile(it, it.name)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:460:                    _uiState.update { s ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:461:                        s.copy(isBusy = false, statusMessage = "Saved protected copy: 
+${it.name}")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:462:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:463:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:464:                .onFailure { err ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:465:                    _uiState.update { s -> s.copy(isBusy = false, statusMessage = 
+"Protect failed: ${err.message}") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:466:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:467:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:468:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:469:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:470:    private var isEditingWatermarkPreview: Boolean = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:471:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:652:        applyWatermark(WatermarkConfig(text = text))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:653:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:654:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:655:    fun loadPageAnnotations(pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:656:        val path = _uiState.value.filePath
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:657:        if (path.isBlank() || 
+_uiState.value.savedAnnotationsByPage.containsKey(pageIndex)) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:658:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:659:            val anns = pdfEngine.extractPageAnnotations(File(path), pageIndex)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:660:            _uiState.update { it.copy(savedAnnotationsByPage = 
+it.savedAnnotationsByPage + (pageIndex to anns)) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:661:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:662:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:663:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:664:    fun loadLinks(pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:665:        val path = _uiState.value.filePath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:666:        if (path.isBlank()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:667:        viewModelScope.launch {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:668:            _uiState.update { it.copy(isLoadingLinks = true) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:669:            val links = pdfEngine.extractLinks(File(path), pageIndex)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:670:            _uiState.update { it.copy(linksByPage = it.linksByPage + (pageIndex to 
+links), isLoadingLinks = false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:671:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:672:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:673:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:674:    fun saveLink(draft: LinkDraftConfig, currentPage: Int, targetPages: Set<Int>? = 
+null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:675:        val file = File(_uiState.value.filePath)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:676:        if (!file.exists()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:677:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:678:            _uiState.update { it.copy(isBusy = true, busyMessage = "Saving link...") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:679:            val tempOut = File(getApplication<Application>().cacheDir, 
+"tmp_lnk_${System.currentTimeMillis()}.pdf")
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:680:            pdfEngine.saveLinkAnnotation(file, tempOut, draft, currentPage, 
+targetPages)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:681:                .onSuccess {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:682:                    tempOut.copyTo(file, overwrite = true)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:683:                    tempOut.delete()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:684:                    val links = pdfEngine.extractLinks(file, currentPage)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:685:                    _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:686:                        it.copy(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:687:                            pageBitmaps = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:688:                            linksByPage = mapOf(currentPage to links),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:689:                            reloadVersion = it.reloadVersion + 1,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:690:                            isBusy = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:691:                            busyMessage = null,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:692:                            statusMessage = "Link saved"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:693:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:694:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:695:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:696:                .onFailure { err ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:697:                    _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:698:                        it.copy(isBusy = false, busyMessage = null, statusMessage = 
+"Link failed: ${err.message}")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:699:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:700:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:701:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:702:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:817:    fun selectGraphicObject(objectId: String?) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:818:        _uiState.update { it.copy(selectedObjectId = objectId) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:819:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:820:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:821:    private val extractionMutex = kotlinx.coroutines.sync.Mutex()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:822:    private val loadingGraphicPages = mutableSetOf<Int>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:823:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:824:    private var visiblePages: Set<Int> = setOf(0)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:825:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:826:    fun updateVisiblePages(pages: Set<Int>) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:827:        if (pages.isNotEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:828:            visiblePages = pages
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:829:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:830:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:831:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:832:    private fun pruneOffscreenCaches(centerPage: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:843:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:844:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:845:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:846:    fun loadGraphicObjects(pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:847:        val path = _uiState.value.filePath
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:848:        if (path.isBlank() || 
+_uiState.value.graphicObjectsByPage.containsKey(pageIndex) || !loadingGraphicPages.add(pageIndex)) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:849:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:850:            try {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:851:                extractionMutex.lock()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:852:                val objs = try {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:853:                    pdfEngine.extractGraphicObjects(File(path), pageIndex)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:854:                } finally {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:855:                    extractionMutex.unlock()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:856:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:857:                _uiState.update { state ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:858:                    state.copy(graphicObjectsByPage = state.graphicObjectsByPage + 
+(pageIndex to objs))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:859:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:860:                pruneOffscreenCaches(_uiState.value.currentPage)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:861:            } finally {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:862:                loadingGraphicPages.remove(pageIndex)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:863:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:864:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:865:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:866:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:867:    fun loadHeaderFooterBlocksAllPages() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:868:        // Lazy-loaded per visible page and on sync to prevent memory spikes on large 
+PDFs.
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:869:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:870:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:871:    private var hfTextSyncJob: kotlinx.coroutines.Job? = null
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:872:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2255:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2256:    fun loadAllPageAnnotationsForRecords() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2257:        val state = _uiState.value
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2258:        val path = state.filePath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2259:        if (path.isBlank() || state.pageCount <= 0) return
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2260:        val missingPages = (0 until state.pageCount).filter { 
+!state.savedAnnotationsByPage.containsKey(it) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2261:        if (missingPages.isEmpty()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2262:        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2263:            val loaded = mutableMapOf<Int, List<PdfSavedAnnotation>>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2264:            val file = File(path)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2265:            for (p in missingPages) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2266:                loaded[p] = pdfEngine.extractPageAnnotations(file, p)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2267:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2268:            _uiState.update { cur ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2269:                cur.copy(savedAnnotationsByPage = cur.savedAnnotationsByPage + loaded)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2270:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2271:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2272:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2273:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2274:    fun buildAnnotationRecords(state: PdfViewerUiState): List<AnnotationRecord> {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2275:        val deletedIds = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2276:            .filterIsInstance<PdfOverlay.DeleteNativeAnnotation>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2277:            .map { it.annotationId }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2278:            .toSet()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2279:        val out = mutableListOf<AnnotationRecord>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2286:                ovW > 0f && ovH > 0f
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2287:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2288:            return hits.joinToString(" ") { it.text.trim() }.take(120)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2289:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2290:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2291:        state.savedAnnotationsByPage.forEach { (pageIdx, anns) ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2292:            for (ann in anns) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2293:                if (ann.id in deletedIds) continue
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2294:                val category = when {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2295:                    ann.kind == PdfAnnotationKind.NOTE || ann.subtype.equals("Text", 
+ignoreCase = true) ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2296:                        AnnotationRecordCategory.NOTE
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2297:                    ann.kind == PdfAnnotationKind.INK || ann.subtype.equals("Ink", 
+ignoreCase = true) ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2298:                        AnnotationRecordCategory.DRAWING
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2299:                    ann.subtype.equals("Underline", ignoreCase = true) ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2300:                        AnnotationRecordCategory.UNDERLINE
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2301:                    ann.subtype.equals("StrikeOut", ignoreCase = true) ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2305:                val snippet = ann.noteText.ifBlank {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2306:                    if (category != AnnotationRecordCategory.DRAWING) 
+snippetFromTextBlocks(pageIdx, ann.rect) else ""
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2307:                }.ifBlank { "${category.label} on page ${pageIdx + 1}" }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2308:                out.add(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2309:                    AnnotationRecord(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2310:                        id = "saved_${ann.id}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2311:                        pageIndex = pageIdx,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2312:                        category = category,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2313:                        colorArgb = ann.colorArgb,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2314:                        textSnippet = snippet,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2315:                        rect = ann.rect,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2316:                        isSavedInPdf = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2317:                        nativeAnnotation = ann
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2318:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2319:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2320:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2321:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2322:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2323:        for (ov in state.overlays) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2324:            when (ov) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2325:                is PdfOverlay.BoxAnnotation -> {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2326:                    val category = when (ov.type) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2339:                            pageIndex = ov.pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2340:                            category = category,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2341:                            colorArgb = ov.colorArgb,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2342:                            textSnippet = snippet,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2343:                            rect = ov.rect,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2344:                            isSavedInPdf = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2345:                            overlayId = ov.id
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2346:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2347:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2348:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2349:                is PdfOverlay.InkStroke -> {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2350:                    if (ov.points.isEmpty()) continue
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2351:                    val minX = ov.points.minOf { it.first }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2352:                    val maxX = ov.points.maxOf { it.first }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2353:                    val minY = ov.points.minOf { it.second }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2354:                    val maxY = ov.points.maxOf { it.second }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2359:                            pageIndex = ov.pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2360:                            category = category,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2361:                            colorArgb = ov.colorArgb,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2362:                            textSnippet = "${category.label} stroke 
+(${ov.points.size} pts)",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2363:                            rect = RectF(minX, minY, maxX, maxY),
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2364:                            isSavedInPdf = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2365:                            overlayId = ov.id
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2366:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2367:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2368:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2369:                else -> {}
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2370:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2371:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2372:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2373:        return out.sortedWith(compareBy({ it.pageIndex }, { it.rect.top }, { 
+it.rect.left }))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2374:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2542:        }.map { it.id }.toSet()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2543:        val deletedIds = current.filterIsInstance<PdfOverlay.DeleteNativeAnnotation>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2544:            .filter { it.pageIndex == pageIndex }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2545:            .map { it.annotationId }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2546:            .toSet()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2547:        val nativeToDelete = 
+_uiState.value.savedAnnotationsByPage[pageIndex].orEmpty().filter { ann ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2548:            ann.kind == PdfAnnotationKind.NOTE &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2549:                ann.id !in deletedIds &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2550:                xNorm in (ann.rect.left - radius)..(ann.rect.right + radius) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2551:                yNorm in (ann.rect.top - radius)..(ann.rect.bottom + radius)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2552:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2553:        if (toRemove.isEmpty() && nativeToDelete.isEmpty()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2554:        undoStack.add(current)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2555:        redoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2556:        val nativeDelOverlays = nativeToDelete.map { ann ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2557:            PdfOverlay.DeleteNativeAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2594:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2595:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2596:            return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2597:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2598:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2599:        val savedHit = 
+_uiState.value.graphicObjectsByPage[pageIndex].orEmpty().lastOrNull { obj ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2600:            if (obj.label != "Picture") return@lastOrNull false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2601:            val prevMove = current.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2602:                .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2603:            if (prevMove?.isDeleted == true) return@lastOrNull false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2604:            val r = prevMove?.targetRect ?: obj.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2605:            xNorm in (r.left - radius)..(r.right + radius) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2606:                yNorm in (r.top - radius)..(r.bottom + radius)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2607:        } ?: return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2608:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2609:        undoStack.add(current)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2610:        redoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2611:        val prevMove = current.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2612:            .lastOrNull { it.objectId == savedHit.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2613:        val newOverlays = current.filterNot {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2614:            it is PdfOverlay.MoveGraphicObject && it.objectId == savedHit.id
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2615:        } + PdfOverlay.MoveGraphicObject(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2616:            id = prevMove?.id ?: "del_${savedHit.id}",
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2617:            pageIndex = savedHit.pageIndex,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2618:            objectId = savedHit.id,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2619:            originalRect = savedHit.rect,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2620:            targetRect = prevMove?.targetRect ?: savedHit.rect,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2621:            fillColorArgb = prevMove?.fillColorArgb ?: savedHit.fillColorArgb,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2622:            strokeColorArgb = prevMove?.strokeColorArgb ?: savedHit.strokeColorArgb,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2623:            isDeleted = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2624:            isDuplicate = prevMove?.isDuplicate ?: false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2625:        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2626:        _uiState.update { state ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2627:            state.copy(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2628:                overlays = newOverlays,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2629:                canUndo = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2630:                canRedo = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2631:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2632:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2933:                ov.points.any { (px, py) ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2934:                    kotlin.math.hypot(px - xNorm, py - yNorm) <= radius
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2935:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2936:        }.map { it.id }.toSet()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2937:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2938:        val savedToDelete = 
+_uiState.value.graphicObjectsByPage[pageIndex].orEmpty().filter { obj ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2939:            if (obj.label != "Drawing") return@filter false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2940:            val prevMove = current.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2941:                .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2942:            if (prevMove?.isDeleted == true) return@filter false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2943:            val r = prevMove?.targetRect ?: obj.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2944:            xNorm in (r.left - radius * 0.6f)..(r.right + radius * 0.6f) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2945:                yNorm in (r.top - radius * 0.6f)..(r.bottom + radius * 0.6f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2946:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2947:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2948:        val deletedNativeIds = 
+current.filterIsInstance<PdfOverlay.DeleteNativeAnnotation>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2949:            .filter { it.pageIndex == pageIndex }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2950:            .map { it.annotationId }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2951:            .toSet()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2952:        val nativeToDelete = 
+_uiState.value.savedAnnotationsByPage[pageIndex].orEmpty().filter { ann ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2953:            ann.kind == PdfAnnotationKind.INK &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2954:                ann.id !in deletedNativeIds &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2955:                xNorm in (ann.rect.left - radius)..(ann.rect.right + radius) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2956:                yNorm in (ann.rect.top - radius)..(ann.rect.bottom + radius)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2957:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2958:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2959:        if (toRemove.isEmpty() && savedToDelete.isEmpty() && 
+nativeToDelete.isEmpty()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2960:        undoStack.add(current)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2961:        redoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2962:        val newOverlays = current.filterNot { it.id in toRemove }.toMutableList()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2963:        nativeToDelete.forEach { ann ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2964:            newOverlays.add(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2965:                PdfOverlay.DeleteNativeAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2966:                    id = "del_ann_${ann.id}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2967:                    pageIndex = pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2968:                    annotationId = ann.id,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2969:                    rect = ann.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2970:                    kind = ann.kind
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2971:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2972:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2973:        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2974:        savedToDelete.forEach { obj ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2975:            val prevMove = 
+newOverlays.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2976:                .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2977:            newOverlays.removeAll { it is PdfOverlay.MoveGraphicObject && it.objectId 
+== obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2978:            newOverlays.add(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2979:                PdfOverlay.MoveGraphicObject(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2980:                    id = prevMove?.id ?: "del_${obj.id}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2981:                    pageIndex = obj.pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2982:                    objectId = obj.id,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2983:                    originalRect = obj.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2984:                    targetRect = prevMove?.targetRect ?: obj.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2994:                overlays = newOverlays,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2995:                canUndo = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2996:                canRedo = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2997:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2998:        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:2999:        if (savedToDelete.isNotEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3000:            refreshStrippedPageBitmap(pageIndex)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3001:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3002:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3003:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3004:    fun eraseMarkupsAt(pageIndex: Int, xNorm: Float, yNorm: Float, radius: Float = 
+0.025f) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3005:        val current = _uiState.value.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3006:        val toRemove = current.filter { ov ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3007:            ov.pageIndex == pageIndex && ov is PdfOverlay.BoxAnnotation &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3008:                (ov.type == AnnotationTool.HIGHLIGHT ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3009:                    ov.type == AnnotationTool.UNDERLINE ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3010:                    ov.type == AnnotationTool.STRIKETHROUGH) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3011:                xNorm in (ov.rect.left - radius)..(ov.rect.right + radius) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3012:                yNorm in (ov.rect.top - radius)..(ov.rect.bottom + radius)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3013:        }.map { it.id }.toSet()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3014:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3015:        val savedToDelete = 
+_uiState.value.graphicObjectsByPage[pageIndex].orEmpty().filter { obj ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3016:            if (obj.label != "Markup") return@filter false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3017:            val prevMove = current.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3018:                .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3019:            if (prevMove?.isDeleted == true) return@filter false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3020:            val r = prevMove?.targetRect ?: obj.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3021:            xNorm in (r.left - radius)..(r.right + radius) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3022:                yNorm in (r.top - radius)..(r.bottom + radius)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3023:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3024:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3025:        val deletedNativeIds = 
+current.filterIsInstance<PdfOverlay.DeleteNativeAnnotation>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3026:            .filter { it.pageIndex == pageIndex }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3027:            .map { it.annotationId }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3028:            .toSet()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3029:        val nativeToDelete = 
+_uiState.value.savedAnnotationsByPage[pageIndex].orEmpty().filter { ann ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3030:            ann.kind == PdfAnnotationKind.MARKUP &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3031:                ann.id !in deletedNativeIds &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3032:                xNorm in (ann.rect.left - radius)..(ann.rect.right + radius) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3033:                yNorm in (ann.rect.top - radius)..(ann.rect.bottom + radius)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3034:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3035:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3036:        if (toRemove.isEmpty() && savedToDelete.isEmpty() && 
+nativeToDelete.isEmpty()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3037:        undoStack.add(current)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3038:        redoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3039:        val newOverlays = current.filterNot { it.id in toRemove }.toMutableList()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3040:        nativeToDelete.forEach { ann ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3041:            newOverlays.add(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3042:                PdfOverlay.DeleteNativeAnnotation(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3043:                    id = "del_ann_${ann.id}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3044:                    pageIndex = pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3045:                    annotationId = ann.id,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3046:                    rect = ann.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3047:                    kind = ann.kind
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3048:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3049:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3050:        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3051:        savedToDelete.forEach { obj ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3052:            val prevMove = 
+newOverlays.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3053:                .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3054:            newOverlays.removeAll { it is PdfOverlay.MoveGraphicObject && it.objectId 
+== obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3055:            newOverlays.add(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3056:                PdfOverlay.MoveGraphicObject(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3057:                    id = prevMove?.id ?: "del_mk_${obj.id}",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3058:                    pageIndex = obj.pageIndex,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3059:                    objectId = obj.id,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3060:                    originalRect = obj.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3061:                    targetRect = prevMove?.targetRect ?: obj.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3071:                overlays = newOverlays,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3072:                canUndo = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3073:                canRedo = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3074:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3075:        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3076:        if (savedToDelete.isNotEmpty() || nativeToDelete.isNotEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3077:            refreshStrippedPageBitmap(pageIndex)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3078:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3079:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3080:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3081:    fun clearDrawingsOnPage(pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3082:        val current = _uiState.value.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3083:        if (current.none { it.pageIndex == pageIndex && it is PdfOverlay.InkStroke }) 
+return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3084:        undoStack.add(current)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3085:        redoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3086:        _uiState.update { state ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3091:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3092:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3093:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3094:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3095:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3096:    fun saveAndPlaceSignature(label: String, bitmap: Bitmap, pageIndex: Int) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3097:        viewModelScope.launch {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3098:            val saved = fileRepo.saveSignature(label, bitmap)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3099:            addImageOrSignature(pageIndex, saved.imagePath)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3100:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3101:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3102:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3103:    fun saveSignatureForPlacement(label: String, bitmap: Bitmap, onReady: (String) -> 
+Unit) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3104:        viewModelScope.launch {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3105:            val saved = fileRepo.saveSignature(label, bitmap)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3106:            onReady(saved.imagePath)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3107:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3108:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3109:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3110:    fun deleteSavedSignature(sig: com.propdf.editor.data.db.SignatureEntity) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3111:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3112:            fileRepo.deleteSignature(sig)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3113:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3114:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3115:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3116:    fun undo() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3117:        val prev = undoStack.removeLastOrNull() ?: return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3118:        redoStack.add(_uiState.value.overlays)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3119:        val loadedPages = _uiState.value.pageBitmaps.keys
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3120:        val affectedPages = (_uiState.value.overlays + prev).flatMap { ov ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3163:            val matches = pdfEngine.searchText(File(path), query)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3164:            _uiState.update { it.copy(searchResults = matches, isBusy = false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3165:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3166:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3167:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3168:    fun saveChanges() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3169:        val state = _uiState.value
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3170:        val file = File(state.filePath)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3171:        if (!file.exists() || (state.overlays.isEmpty() && !state.canUndo)) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3172:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3173:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3174:            _uiState.update { it.copy(isBusy = true) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3175:            val redactions = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3176:                .filterIsInstance<PdfOverlay.BoxAnnotation>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3177:                .filter { it.type == AnnotationTool.REDACT }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3178:            val normalOverlays = state.overlays.filterNot {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3179:                it is PdfOverlay.BoxAnnotation && it.type == AnnotationTool.REDACT
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3180:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3181:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3182:            var result = if (normalOverlays.isNotEmpty() || state.canUndo) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3183:                pdfEngine.saveOverlaysToPdf(file, normalOverlays, file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3184:            } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3185:                Result.success(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3186:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3187:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3188:            if (result.isSuccess && redactions.isNotEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3189:                val grouped = redactions.groupBy({ it.pageIndex }, { it.rect })
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3190:                result = securityEngine.redactPdf(getApplication(), file, file, 
+grouped)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3191:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3192:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3193:            result.onSuccess {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3194:                undoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3195:                redoStack.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3196:                fileRepo.registerPdfFile(file, state.fileName)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3197:                val savedNotes = pdfEngine.extractSavedNotes(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3198:                val detectedWm = securityEngine.detectWatermark(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3199:                extractedTextPages.clear()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3200:                _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3201:                    it.copy(
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3202:                        overlays = savedNotes,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3203:                        textBlocksByPage = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3204:                        graphicObjectsByPage = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3205:                        linksByPage = emptyMap(),
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3206:                        savedAnnotationsByPage = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3207:                        detectedWatermark = detectedWm,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3208:                        pageBitmaps = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3209:                        reloadVersion = it.reloadVersion + 1,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3210:                        canUndo = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3211:                        canRedo = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3212:                        isBusy = false,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3213:                        statusMessage = "Saved changes to PDF"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3214:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3215:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3216:            }.onFailure { err ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3217:                _uiState.update {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3218:                    it.copy(isBusy = false, statusMessage = "Save failed: 
+${err.message}")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3219:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3220:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3221:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3222:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3223:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3224:    fun saveFormUpdates(updates: Map<String, String>) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3225:        val file = File(_uiState.value.filePath)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3226:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3227:            _uiState.update { it.copy(isBusy = true) }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3228:            pdfEngine.saveFormFields(file, updates)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3229:                .onSuccess {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3230:                    val refreshed = pdfEngine.getFormFields(file)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3231:                    _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3232:                        it.copy(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3233:                            formFields = refreshed,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3234:                            pageBitmaps = emptyMap(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3235:                            reloadVersion = it.reloadVersion + 1,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3236:                            isBusy = false,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3237:                            statusMessage = "Form fields saved"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3238:                        )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3239:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3240:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3241:                .onFailure { err ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3242:                    _uiState.update {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3243:                        it.copy(isBusy = false, statusMessage = "Form save error: 
+${err.message}")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3244:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3245:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3246:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3247:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3248:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3249:    fun scanAllPageNumbers(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3250:        onResult: (PageNumberFormat, Boolean, HFAlign, Int) -> Unit
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3251:    ) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3252:        val path = _uiState.value.filePath
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3253:        val count = _uiState.value.pageCount
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3829:                        canUndo = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3830:                        canRedo = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3831:                        isBusy = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3832:                        busyMessage = null,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3833:                        pageBitmaps = it.pageBitmaps - affectedPages,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3834:                        statusMessage = "Updated (tap Save to commit, or Undo)"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3835:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3836:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3837:                affectedPages.filter { kotlin.math.abs(it - curPage) <= 1 }.forEach { 
+refreshStrippedPageBitmap(it) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3838:            } finally {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3839:                _uiState.update { it.copy(isBusy = false, busyMessage = null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3840:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3841:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3842:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3843:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3844:    fun removeHeaderFooter(removeHeader: Boolean, removeFooter: Boolean) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3846:        if (path.isBlank()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3847:        val file = File(path)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3848:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3849:            _uiState.update { it.copy(isBusy = true) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3850:            val current = _uiState.value.overlays
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3851:            val unsavedToRemove = current.filter { ov ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3852:                val isImgInZone = ov is PdfOverlay.ImageOverlay && (
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3853:                    (removeHeader && ov.rect.centerY() < 0.24f) ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3854:                        (removeFooter && ov.rect.centerY() > 0.76f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3855:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3856:                val isTxtInZone = ov is PdfOverlay.ReplaceTextBlock && 
+ov.id.contains("hf_txt_") && (
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3857:                    (removeHeader && ov.targetRect.centerY() < 0.24f) ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3858:                        (removeFooter && ov.targetRect.centerY() > 0.76f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3859:                    )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3860:                isImgInZone || isTxtInZone ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3861:                    (removeHeader && (ov.id.startsWith("hf_add_${ov.pageIndex}_h") || 
+ov.id.startsWith("hf_line_h_") || ov.id.startsWith("hf_logo_h_"))) ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3862:                    (removeFooter && (ov.id.startsWith("hf_add_${ov.pageIndex}_f") || 
+ov.id.startsWith("hf_line_f_") || ov.id.startsWith("hf_logo_f_")))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3863:            }.map { it.id }.toSet()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3864:            val savedRemovals = pdfEngine.buildRemoveHeaderFooterOverlays(file, 
+removeHeader, removeFooter)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3865:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3866:            if (unsavedToRemove.isEmpty() && savedRemovals.isEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3867:                _uiState.update { it.copy(isBusy = false, statusMessage = "No 
+matching header or footer found") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3868:                return@launch
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3869:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3870:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3871:            undoStack.add(current)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3872:            redoStack.clear()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3873:            val updated = current.filterNot { it.id in unsavedToRemove } + 
+savedRemovals
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3874:            val affectedPages = (savedRemovals.map { it.pageIndex } +
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3875:                current.filter { it.id in unsavedToRemove }.map { it.pageIndex 
+}).toSet()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3876:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3877:            _uiState.update {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3878:                it.copy(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3879:                    overlays = updated,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3880:                    canUndo = true,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3881:                    canRedo = false,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3882:                    isBusy = false,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3883:                    statusMessage = "Removed (tap Save to commit, or Undo)"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3884:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3885:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3886:            affectedPages.forEach { refreshStrippedPageBitmap(it) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3887:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3888:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3889:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3890:    fun toggleReadAloud() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3891:        if (_uiState.value.isSpeaking) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3892:            tts?.stop()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:3893:            _uiState.update { it.copy(isSpeaking = false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4015:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4016:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4017:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4018:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4019:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4020:    fun saveExportedToFolder(treeUri: android.net.Uri, filesWithMime: List<Pair<File, 
+String>>) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4021:        if (filesWithMime.isEmpty()) return
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4022:        viewModelScope.launch {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4023:            _uiState.update { it.copy(isBusy = true, busyMessage = "Saving to 
+folder...") }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4024:            converterEngine.saveFilesToTreeUri(treeUri, filesWithMime)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4025:                .onSuccess { count ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4026:                    _uiState.update { it.copy(isBusy = false, busyMessage = null, 
+statusMessage = "Saved $count file(s) to selected folder") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4027:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4028:                .onFailure { err ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4029:                    _uiState.update { it.copy(isBusy = false, busyMessage = null, 
+statusMessage = "Folder save failed: ${err.message}") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4030:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4031:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4032:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4033:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4034:    override fun onCleared() {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4035:        tts?.stop()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4036:        tts?.shutdown()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4037:        super.onCleared()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4038:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerViewModel.kt:4039:}
+
+

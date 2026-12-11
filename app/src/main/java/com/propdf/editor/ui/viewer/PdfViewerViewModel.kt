@@ -163,7 +163,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
             val encrypted = securityEngine.isPdfEncrypted(file)
             val outline = pdfEngine.extractOutline(file)
             val forms = pdfEngine.getFormFields(file)
-            val savedNotes = pdfEngine.extractSavedNotes(file)
+            val savedNotes = pdfEngine.extractSavedAnnotations(file)
             val entity = fileRepo.registerPdfFile(file, file.name)
             _uiState.update {
                 it.copy(
@@ -184,6 +184,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
     fun requestPageBitmap(pageIndex: Int) {
         val path = _uiState.value.filePath
         if (path.isBlank() || _uiState.value.pageBitmaps.containsKey(pageIndex)) return
+        val pageDeletedAnns = _uiState.value.overlays.filterIsInstance<PdfOverlay.DeleteNativeAnnotation>().filter { it.pageIndex == pageIndex }
         val hasStrippedEdits = isEditingWatermarkPreview || _uiState.value.overlays.any {
             (it.pageIndex == pageIndex && (it is PdfOverlay.ReplaceTextBlock || it is PdfOverlay.MoveGraphicObject || it is PdfOverlay.LinkOverlay || it is PdfOverlay.DeleteNativeAnnotation)) ||
                 (it is PdfOverlay.WatermarkOverlay && (it.config.targetPages == null || it.config.targetPages.contains(pageIndex)))
@@ -280,7 +281,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                     val count = pdfEngine.getPageCount(file)
                     val outline = pdfEngine.extractOutline(file)
                     val forms = pdfEngine.getFormFields(file)
-                    val savedNotes = pdfEngine.extractSavedNotes(file)
+                    val savedNotes = pdfEngine.extractSavedAnnotations(file)
                     val entity = fileRepo.registerPdfFile(file, file.name)
                     _uiState.update {
                         it.copy(
@@ -2373,7 +2374,10 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
 
-        return out.sortedWith(compareBy({ it.pageIndex }, { it.rect.top }, { it.rect.left }))
+        val seen = HashSet<String>()
+        return out.mapIndexed { i, r ->
+            if (seen.add(r.id)) r else r.copy(id = "${r.id}_dup_$i")
+        }.sortedWith(compareBy({ it.pageIndex }, { it.rect.top }, { it.rect.left }))
     }
 
     fun deleteAnnotationRecord(record: AnnotationRecord) {
@@ -3198,7 +3202,7 @@ class PdfViewerViewModel(application: Application) : AndroidViewModel(applicatio
                 undoStack.clear()
                 redoStack.clear()
                 fileRepo.registerPdfFile(file, state.fileName)
-                val savedNotes = pdfEngine.extractSavedNotes(file)
+                val savedNotes = pdfEngine.extractSavedAnnotations(file)
                 val detectedWm = securityEngine.detectWatermark(file)
                 extractedTextPages.clear()
                 _uiState.update {

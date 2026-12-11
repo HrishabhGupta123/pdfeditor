@@ -1,0 +1,548 @@
+﻿=== PdfEngine.kt (lines 1065-1125) ===
+                                is PdfOverlay.StampOverlay -> {
+                                    val left = overlay.rect.left * pw
+                                    val bottom = (1f - overlay.rect.bottom) * ph
+                                    val w = (overlay.rect.width() * pw).coerceAtLeast(80f)
+                                    val h = (overlay.rect.height() * ph).coerceAtLeast(28f)
+                                    val colorInt = overlay.stamp.colorHex.toInt()
+                                    setStrokingColor(cs, colorInt)
+                                    cs.setLineWidth(2.5f)
+                                    cs.addRect(left, bottom, w, h)
+                                    cs.stroke()
+
+                                    cs.beginText()
+                                    cs.setFont(PDType1Font.HELVETICA_BOLD, 13f)
+                                    setNonStrokingColor(cs, colorInt)
+                                    cs.setTextMatrix(Matrix.getTranslateInstance(left + 8f, bottom + h / 2f - 4f))
+                                    cs.showText(overlay.stamp.label)
+                                    cs.endText()
+                                }
+
+                                is PdfOverlay.ReplaceTextBlock -> {
+                                    // Old text operators inside originalRect were stripped by stripTextInRects;
+                                    // render the new text transparently on top with no background fill box.
+                                    val parasToRender = if (overlay.paragraphs.isNotEmpty()) {
+                                        overlay.paragraphs
+                                    } else if (overlay.newText.isNotBlank()) {
+                                        listOf(
+                                            StyledParagraph(
+                                                text = overlay.newText,
+                                                style = ParagraphStyle(
+                                                    fontName = overlay.fontName,
+                                                    fontSizePt = overlay.fontSizePt,
+                                                    isBold = overlay.isBold,
+                                                    isItalic = overlay.isItalic,
+                                                    isUnderline = overlay.isUnderline,
+                                                    alignment = overlay.alignment,
+                                                    colorArgb = overlay.colorArgb
+                                                )
+                                            )
+                                        )
+                                    } else {
+                                        emptyList()
+                                    }
+
+                                    if (parasToRender.isNotEmpty()) {
+                                        val tgtLeft = (overlay.targetRect.left * pw).coerceAtLeast(0f)
+                                        val tgtTop = ((1f - overlay.targetRect.top) * ph).coerceAtMost(ph)
+                                        val tgtBot = ((1f - overlay.targetRect.bottom) * ph).coerceAtLeast(0f)
+                                        val tgtW = (overlay.targetRect.width() * pw).coerceAtLeast(20f)
+                                        val tgtH = (tgtTop - tgtBot).coerceAtLeast(12f)
+                                        val boxFirstSt = parasToRender.first().style
+                                        if (boxFirstSt.shadingColorArgb != 0) {
+                                            setNonStrokingColor(cs, boxFirstSt.shadingColorArgb)
+                                            cs.addRect(tgtLeft, tgtBot, tgtW, tgtH)
+                                            cs.fill()
+                                        }
+                                        val effectiveBorder = when {
+                                            boxFirstSt.borderStyle != "NONE" -> boxFirstSt.borderStyle
+                                            boxFirstSt.hasBorder -> "BOX"
+                                            else -> "NONE"
+                                        }
+                                        if (effectiveBorder != "NONE") {
+
+=== PdfViewerScreen.kt (PdfRenderer / reloadVersion / savedAnnotationsByPage) ===
+
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:304:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:305:    LaunchedEffect(showWatermarkMode, state.detectedWatermark) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:306:        if (showWatermarkMode && !watermarkAddingOrEditing) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:307:            val stagedForPage = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:308:                .filterIsInstance<PdfOverlay.WatermarkOverlay>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:309:                .lastOrNull { it.config.targetPages == null || 
+it.config.targetPages.contains(state.currentPage) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:310:            if (stagedForPage != null && !stagedForPage.isDeleted) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:311:                watermarkConfig = stagedForPage.config
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:312:            } else if (stagedForPage == null &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:313:                state.detectedWatermark.isPresent &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:316:            ) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:317:                watermarkConfig = state.detectedWatermark.config!!
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:318:            } else {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:319:                val hasOtherWatermarks = state.overlays.any { it is 
+PdfOverlay.WatermarkOverlay && !it.isDeleted } ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:320:                    state.detectedWatermark.isPresent
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:321:                watermarkConfig = WatermarkConfig(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:322:                    pageScope = if (hasOtherWatermarks) WatermarkPageScope.CURRENT else 
+WatermarkPageScope.ALL
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:323:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:324:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:325:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:337:    var linkAddingOrEditing by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:338:    var isLinkMoveMode by remember { mutableStateOf(false) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:339:    var showLinkTargetDialog by remember { mutableStateOf(false) }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:340:    LaunchedEffect(state.currentPage, state.reloadVersion, showLinkMode) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:341:        viewModel.loadLinks(state.currentPage)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:342:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:343:    BackHandler(enabled = showLinkMode) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:344:        showLinkMode = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:345:        linkAddingOrEditing = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:346:        linkSubPanel = null
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:435:    val isMarkupTool = state.activeTool == AnnotationTool.HIGHLIGHT ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:436:        state.activeTool == AnnotationTool.UNDERLINE ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:437:        state.activeTool == AnnotationTool.STRIKETHROUGH
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:438:    val selectedImageOverlay = state.overlays.filterIsInstance<PdfOverlay.ImageOverlay>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:439:        .firstOrNull { it.id == state.selectedImageOverlayId }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:440:    var activeParaIndex by remember { mutableStateOf(-1) } // -1 = All paragraphs
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:441:    var searchQuery by remember { mutableStateOf("") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:442:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:443:    var zoomScale by remember { mutableFloatStateOf(1f) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:444:    var panOffset by remember { mutableStateOf(Offset.Zero) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:547:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:548:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:549:    fun handleInlineTextChange(block: PdfTextBlock, newText: String) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:550:        val existing = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:551:            .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:552:            .lastOrNull { it.blockId == block.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:553:        val oldParas = (existing?.paragraphs?.takeIf { it.isNotEmpty() } ?: 
+block.initialParagraphs)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:554:            .ifEmpty { block.text.lines().map { StyledParagraph(it, 
+ParagraphStyle(fontSizePt = block.fontSizePt)) } }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:555:        val oldText = oldParas.joinToString("\n") { it.text }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:556:        val fallbackStyle = oldParas.firstOrNull()?.style ?: ParagraphStyle(fontSizePt = 
+block.fontSizePt)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:605:            r
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:606:        } else newRect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:607:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:608:        val existing = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:609:            .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:610:            .lastOrNull { it.blockId == block.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:611:        val initStyle = block.initialParagraphs.firstOrNull()?.style
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:612:        viewModel.upsertTextBlockEdit(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:613:            block = block,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:614:            targetRect = clampedRect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1045:                                        .filter { it.id in multiSelectedBlockIds }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1046:                                        .ifEmpty { listOf(selectedBlock) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1047:                                    targets.forEach { blk ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1048:                                        val ex = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1049:                                            
+.filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1050:                                            .lastOrNull { it.blockId == blk.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1051:                                        viewModel.upsertTextBlockEdit(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1052:                                            block = blk,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1053:                                            targetRect = ex?.targetRect ?: blk.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1054:                                            newText = "",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1079:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1080:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1081:                } else if (selectedBlock != null && isInlineEditing) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1082:                    val selExisting = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1083:                        .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1084:                        .lastOrNull { it.blockId == selectedBlock.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1085:                    val selParas = (selExisting?.paragraphs?.takeIf { it.isNotEmpty() } 
+?: selectedBlock.initialParagraphs)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1086:                    val selBaseStyle = selParas.firstOrNull()?.style ?: 
+ParagraphStyle(fontSizePt = selectedBlock.fontSizePt)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1087:                    val activeSelRuns = when {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1088:                        inlineTextSelection.length > 0 && selParas.isNotEmpty() ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1113:                            state.textBlocksByPage.values.flatten().filter { it.id in 
+multiSelectedBlockIds }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1114:                        } else listOf(selectedBlock)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1115:                        targets.forEach { b ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1116:                            val bEx = 
+state.overlays.filterIsInstance<PdfOverlay.ReplaceTextBlock>().lastOrNull { it.blockId == b.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1117:                            val bRect = bEx?.targetRect ?: b.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1118:                            val bParas = (bEx?.paragraphs?.takeIf { it.isNotEmpty() } ?: 
+b.initialParagraphs)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1119:                                .ifEmpty { b.text.lines().map { StyledParagraph(it, 
+ParagraphStyle(fontSizePt = b.fontSizePt)) } }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1120:                            val updated = if (targets.size == 1 && 
+inlineTextSelection.length > 0) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1121:                                RichTextOps.applyStyleToSelection(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1122:                                    paragraphs = bParas,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1352:                                onClick = {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1353:                                    isMoveMode = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1354:                                    isInlineEditing = false
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1355:                                    val existing = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1356:                                        .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1357:                                        .lastOrNull { it.blockId == selectedBlock.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1358:                                    viewModel.upsertTextBlockEdit(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1359:                                        block = selectedBlock,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1360:                                        targetRect = existing?.targetRect ?: 
+selectedBlock.rect,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1361:                                        newText = "",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1889:                    val selectedObjs = state.graphicObjectsByPage.values.flatten()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1890:                        .filter { it.id in multiSelectedObjectIds }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1891:                        .ifEmpty { listOf(selectedObject) }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1892:                    val firstOv = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1893:                        .filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1894:                        .lastOrNull { it.objectId == selectedObjs.first().id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1895:                    val isBehind = firstOv?.isBehindText ?: false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1896:                    Surface(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1897:                        color = BarDarkBg,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1898:                        tonalElevation = 8.dp,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1952:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1953:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1954:                } else if (selectedObject != null) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1955:                    val objOverlay = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1956:                        .filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1957:                        .lastOrNull { it.objectId == selectedObject.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1958:                    val isBehind = objOverlay?.isBehindText
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1959:                        ?: 
+state.textBlocksByPage[selectedObject.pageIndex].orEmpty().any {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1960:                            RectF.intersects(it.rect, selectedObject.rect)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:1961:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2483:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2484:            } else if (showLinkMode) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2485:                val baseLinks = state.linksByPage[state.currentPage].orEmpty()
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2486:                val linkOvMap = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2487:                    .filterIsInstance<PdfOverlay.LinkOverlay>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2488:                    .filter { it.pageIndex == state.currentPage }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2489:                    .associateBy { it.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2490:                val pageLinks = remember(baseLinks, linkOvMap) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2491:                    buildList {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2492:                        baseLinks.forEach { base ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2555:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2556:                )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2557:            } else if (state.activeTool == AnnotationTool.REDACT) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2558:                val stagedCount = state.overlays.count { it is PdfOverlay.BoxAnnotation 
+&& it.type == AnnotationTool.REDACT }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2559:                RedactBottomPanel(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2560:                    stagedCount = stagedCount,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2561:                    sensitiveMatches = state.sensitiveMatches,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2562:                    onDetect = { viewModel.scanSensitiveInfo() },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2563:                    onStageMatch = { viewModel.stageSensitiveRedaction(it) },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2564:                    onStageAll = { viewModel.stageAllSensitiveRedactions() },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2704:                            verticalArrangement = Arrangement.spacedBy(10.dp)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2705:                        ) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2706:                        items(state.pageCount) { pageIdx ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2707:                            LaunchedEffect(pageIdx, state.reloadVersion) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2708:                                viewModel.requestPageBitmap(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2709:                            }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2710:                            LaunchedEffect(pageIdx, state.activeTool, 
+showHeaderFooterBar, state.reloadVersion) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2711:                                if (state.activeTool == 
+AnnotationTool.EDIT_EXISTING_TEXT) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2712:                                    viewModel.loadTextBlocks(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2713:                                } else if (state.activeTool == 
+AnnotationTool.EDIT_OBJECTS || showHeaderFooterBar) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2714:                                    viewModel.loadGraphicObjects(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2715:                                    viewModel.loadTextBlocks(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2716:                                } else if (state.activeTool == 
+AnnotationTool.EDIT_TABLES) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2736:                                zoomScale = zoomScale,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2737:                                activeTool = state.activeTool,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2738:                                activeColorArgb = state.activeColorArgb,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2739:                                overlays = state.overlays.filter {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2740:                                    it.pageIndex == pageIdx ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2741:                                        (it is PdfOverlay.WatermarkOverlay && 
+(it.config.targetPages == null || it.config.targetPages.contains(pageIdx)))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2742:                                },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2743:                                textBlocks = state.textBlocksByPage[pageIdx].orEmpty(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2744:                                selectedBlockId = state.selectedBlockId,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2745:                                multiSelectedBlockIds = multiSelectedBlockIds,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2968:                        userScrollEnabled = (zoomScale <= 1.01f && !isPageScrollLocked),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2969:                        modifier = Modifier.fillMaxSize()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2970:                    ) { pageIdx ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2971:                        LaunchedEffect(pageIdx, state.reloadVersion) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2972:                            viewModel.requestPageBitmap(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2973:                        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2974:                        LaunchedEffect(pageIdx, state.activeTool, showHeaderFooterBar, 
+state.reloadVersion) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2975:                            if (state.activeTool == AnnotationTool.EDIT_EXISTING_TEXT) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2976:                                viewModel.loadTextBlocks(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2977:                            } else if (state.activeTool == AnnotationTool.EDIT_OBJECTS 
+|| showHeaderFooterBar) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2978:                                viewModel.loadGraphicObjects(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2979:                                viewModel.loadTextBlocks(pageIdx)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:2980:                            } else if (state.activeTool == AnnotationTool.EDIT_TABLES) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3006:                                zoomScale = zoomScale,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3007:                                activeTool = state.activeTool,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3008:                                activeColorArgb = state.activeColorArgb,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3009:                                overlays = state.overlays.filter {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3010:                                    it.pageIndex == pageIdx ||
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3011:                                        (it is PdfOverlay.WatermarkOverlay && 
+(it.config.targetPages == null || it.config.targetPages.contains(pageIdx)))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3012:                                },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3013:                                textBlocks = state.textBlocksByPage[pageIdx].orEmpty(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3014:                                selectedBlockId = state.selectedBlockId,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3015:                                multiSelectedBlockIds = multiSelectedBlockIds,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3524:                        showThreeDotSheet = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3525:                        showOutlineSheet = true
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3526:                    }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3527:                    SheetActionRow("Comment List (${state.overlays.size})", 
+Icons.Default.ChatBubbleOutline, showChevron = true) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3528:                        showThreeDotSheet = false
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3529:                        showCommentListDialog = true
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3530:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3531:                    SheetActionRow(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3532:                        if (state.isSpeaking) "Stop reading" else "Read aloud",
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3533:                        Icons.AutoMirrored.Filled.VolumeUp
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3609:    if (showCommentListDialog) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3610:        AlertDialog(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3611:            onDismissRequest = { showCommentListDialog = false },
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3612:            title = { Text("Annotations & Comments (${state.overlays.size})") },
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3613:            text = {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3614:                if (state.overlays.isEmpty()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3615:                    Text("No unsaved annotations or comments yet.")
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3616:                } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3617:                    LazyColumn(modifier = Modifier.height(260.dp)) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3618:                        items(state.overlays) { item ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3619:                            val desc = when (item) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3620:                                is PdfOverlay.BoxAnnotation -> "Page ${item.pageIndex + 
+1}: ${item.type.name} ${item.noteText}"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3621:                                is PdfOverlay.InkStroke -> "Page ${item.pageIndex + 1}: 
+Freehand Drawing"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3622:                                is PdfOverlay.TextOverlay -> "Page ${item.pageIndex + 
+1}: Text \"${item.text}\""
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3623:                                is PdfOverlay.ImageOverlay -> "Page ${item.pageIndex + 
+1}: Image/Signature"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3624:                                is PdfOverlay.StampOverlay -> "Page ${item.pageIndex + 
+1}: Stamp ${item.stamp.label}"
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3846:            mutableStateOf(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3847:                tbl.rows.map { row ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3848:                    row.map { blk ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3849:                        state.overlays.filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3850:                            .lastOrNull { it.blockId == blk.id }?.newText ?: blk.text
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3851:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3852:                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3853:            )
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3854:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:3855:        var selectedHeaderBg by remember(tbl.id) { mutableStateOf<Int?>(null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4189:        LaunchedEffect(showAnnotationsSheet, state.pageCount) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4190:            viewModel.loadAllPageAnnotationsForRecords()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4191:        }
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4192:        val allRecords = remember(state.savedAnnotationsByPage, state.overlays, 
+state.textBlocksByPage) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4193:            viewModel.buildAnnotationRecords(state)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4194:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4195:        var selectedCategory by remember { 
+mutableStateOf<AnnotationRecordCategory?>(null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4196:        var searchQuery by remember { mutableStateOf("") }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4197:        var editingNoteRec by remember { mutableStateOf<AnnotationRecord?>(null) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4198:        val filteredRecords = remember(allRecords, selectedCategory, searchQuery) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4840:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4841:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4842:    editingTextBlock?.let { block ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4843:        val existing = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4844:            .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4845:            .lastOrNull { it.blockId == block.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4846:        val baseParagraphs = (existing?.paragraphs?.takeIf { it.isNotEmpty() } ?: 
+block.initialParagraphs)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4847:            .ifEmpty {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4848:                block.text.lines().map {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:4849:                    StyledParagraph(it, ParagraphStyle(fontSizePt = block.fontSizePt))
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5785:            state.textBlocksByPage.values.flatten().firstOrNull { it.id == selId }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5786:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5787:        if (block != null) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5788:            val existing = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5789:                .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5790:                .lastOrNull { it.blockId == block.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5791:            val currentRect = existing?.targetRect ?: block.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5792:            val baseParas = (existing?.paragraphs?.takeIf { it.isNotEmpty() } ?: 
+block.initialParagraphs)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5793:                .ifEmpty {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5794:                    block.text.lines().map {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5807:            var activeBoxIdx by remember(block.id, multiSelectedBlockIds) { 
+mutableStateOf(if (isMultiMode) -1 else 0) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5808:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5809:            fun liveParasFor(b: PdfTextBlock): List<StyledParagraph> {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5810:                val bEx = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5811:                    .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5812:                    .lastOrNull { it.blockId == b.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5813:                return (bEx?.paragraphs?.takeIf { it.isNotEmpty() } ?: 
+b.initialParagraphs)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5814:                    .ifEmpty {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5815:                        b.text.lines().map { StyledParagraph(it, 
+ParagraphStyle(fontSizePt = b.fontSizePt)) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5816:                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5883:                if (isMultiMode) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5884:                    multiBlocks.forEachIndexed { bIdx, b ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5885:                        if (activeBoxIdx == -1 || bIdx == activeBoxIdx) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5886:                            val bExisting = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5887:                                .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5888:                                .lastOrNull { it.blockId == b.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5889:                            val bRect = bExisting?.targetRect ?: b.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5890:                            val bParas = liveParasFor(b)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5891:                            val updatedBParas = bParas.mapIndexed { pIdx, p ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5892:                                if (activeParaIndex == -1 || pIdx == activeParaIndex) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5965:                if (isMultiMode) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5966:                    multiBlocks.forEachIndexed { bIdx, b ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5967:                        if (activeBoxIdx == -1 || bIdx == activeBoxIdx) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5968:                            val bExisting = state.overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5969:                                .filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5970:                                .lastOrNull { it.blockId == b.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5971:                            val bRect = bExisting?.targetRect ?: b.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5972:                            val bParas = liveParasFor(b)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5973:                            val updatedBParas = bParas.mapIndexed { pIdx, p ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:5974:                                if (activeParaIndex == -1 || pIdx == activeParaIndex) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7074:    zoomScale: Float = 1f,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7075:    activeTool: AnnotationTool,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7076:    activeColorArgb: Int,
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7077:    overlays: List<PdfOverlay>,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7078:    textBlocks: List<PdfTextBlock>,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7079:    selectedBlockId: String?,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7080:    multiSelectedBlockIds: Set<String> = emptySet(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7081:    graphicObjects: List<PdfGraphicObject>,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7082:    selectedObjectId: String?,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7083:    multiSelectedObjectIds: Set<String> = emptySet(),
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7168:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7169:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7170:    val currentTextBlocks by rememberUpdatedState(textBlocks)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7171:    val currentOverlays by rememberUpdatedState(overlays)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7172:    val currentIsHfPageIncluded by rememberUpdatedState(isHfPageIncluded)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7173:    val currentGraphicObjects by rememberUpdatedState(graphicObjects)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7174:    val currentSelectedObjectId by rememberUpdatedState(selectedObjectId)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7175:    val currentMultiSelectedObjIds by rememberUpdatedState(multiSelectedObjectIds)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7176:    val currentOnSelectGraphicObject by rememberUpdatedState(onSelectGraphicObject)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7177:    val currentOnMoveOrResizeObject by rememberUpdatedState(onMoveOrResizeObject)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7178:    val currentSelectedBlockId by rememberUpdatedState(selectedBlockId)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7179:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7180:    fun isObjectDeleted(obj: PdfGraphicObject): Boolean {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7181:        val edited = currentOverlays.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7182:            .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7183:        return edited?.isDeleted == true
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7184:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7185:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7186:    fun baseObjRectFor(obj: PdfGraphicObject): RectF {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7187:        val edited = currentOverlays.filterIsInstance<PdfOverlay.MoveGraphicObject>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7188:            .lastOrNull { it.objectId == obj.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7189:        return edited?.targetRect ?: obj.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7190:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7191:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7192:    fun effectiveObjRectFor(obj: PdfGraphicObject): RectF {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7193:        val gOff = dragGroupOffset
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7221:    val pageHaptic = LocalHapticFeedback.current
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7222:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7223:    fun isBlockDeleted(block: PdfTextBlock): Boolean {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7224:        val edited = currentOverlays.filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7225:            .lastOrNull { it.blockId == block.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7226:        return edited != null && edited.newText.isEmpty() && edited.paragraphs.isEmpty()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7227:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7228:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7229:    fun baseRectFor(block: PdfTextBlock): RectF {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7230:        val edited = currentOverlays.filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7231:            .lastOrNull { it.blockId == block.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7232:        return edited?.targetRect ?: block.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7233:    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7234:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7235:    fun effectiveRectFor(block: PdfTextBlock): RectF {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7236:        val gOff = dragGroupOffset
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7266:                            detectTapGestures { offset ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7267:                                val nx = (offset.x / 
+boxSize.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7268:                                val ny = (offset.y / 
+boxSize.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7269:                                val hitImg = 
+currentOverlays.filterIsInstance<PdfOverlay.ImageOverlay>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7270:                                    .lastOrNull { nx in it.rect.left..it.rect.right && 
+ny in it.rect.top..it.rect.bottom }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7271:                                currentOnSelectImageOverlay(hitImg?.id)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7272:                            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7273:                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7274:                        .pointerInput(currentSelectedImageId) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7275:                            val handleHitPx = with(pageDensity) { 26.dp.toPx() }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7276:                            detectDragGestures(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7277:                                onDragStart = { start ->
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7278:                                    val img = 
+currentOverlays.filterIsInstance<PdfOverlay.ImageOverlay>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7279:                                        .firstOrNull { it.id == currentSelectedImageId } 
+?: return@detectDragGestures
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7280:                                    val bwPx = boxSize.width.coerceAtLeast(1).toFloat()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7281:                                    val bhPx = boxSize.height.coerceAtLeast(1).toFloat()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7282:                                    val r = img.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7283:                                    val leftPx = r.left * bwPx
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7284:                                    val topPx = r.top * bhPx
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7481:                                if (hit == null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7482:                                    val nx = offset.x / bwPx
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7483:                                    val ny = offset.y / bhPx
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7484:                                    val imgHit = 
+currentOverlays.filterIsInstance<PdfOverlay.ImageOverlay>().lastOrNull { ov ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7485:                                        val r = ov.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7486:                                        nx in (r.left - 0.02f)..(r.right + 0.02f) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7487:                                            ny in (r.top - 0.02f)..(r.bottom + 0.02f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7488:                                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7489:                                    if (imgHit != null) 
+currentOnSelectImageOverlay(imgHit.id)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7490:                                }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7906:                            if (isDrawEraser) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7907:                                onEraseAt(nx, ny)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7908:                            } else {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7909:                                val hitNote = 
+currentOverlays.filterIsInstance<PdfOverlay.BoxAnnotation>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7910:                                    .lastOrNull { ov ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7911:                                        ov.type == AnnotationTool.STICKY_NOTE &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7912:                                            nx in (ov.rect.left - 
+0.015f)..(ov.rect.right + 0.015f) &&
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7913:                                            ny in (ov.rect.top - 
+0.015f)..(ov.rect.bottom + 0.015f)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7914:                                    }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:7915:                                if (hitNote != null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8125:                                        currentOnDoubleTapTextBlock(hitText, nx, ny)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8126:                                    } else {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8127:                                        currentOnSelectTextBlock(null)
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8128:                                        val hitImg = 
+currentOverlays.filterIsInstance<PdfOverlay.ImageOverlay>().lastOrNull { img ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8129:                                            val r = img.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8130:                                            val inZone = if (inHeader) r.centerY() <= 
+headerBottomNorm + 0.02f else r.centerY() >= footerTopNorm - 0.02f
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8131:                                            img.pageIndex == pageIndex && inZone && nx 
+in r.left..r.right && ny in r.top..r.bottom
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8132:                                        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8133:                                        if (hitImg != null) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8134:                                            currentOnSelectGraphicObject(null)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8179:        Canvas(modifier = Modifier.fillMaxSize()) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8180:            val w = size.width
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8181:            val h = size.height
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8182:            for (overlay in overlays) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8183:                when (overlay) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8184:                    is PdfOverlay.InkStroke -> {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8185:                        val c = Color(overlay.colorArgb)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8186:                        for (i in 0 until overlay.points.size - 1) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8187:                            drawLine(
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8188:                                color = c,
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8932:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8933:        if (inlineBlock != null && boxSize.width > 10 && boxSize.height > 10) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8934:            val density = LocalDensity.current
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8935:            val existing = overlays.filterIsInstance<PdfOverlay.ReplaceTextBlock>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8936:                .lastOrNull { it.blockId == inlineBlock.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8937:            val r = existing?.targetRect ?: inlineBlock.rect
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8938:            val currentText = existing?.newText ?: inlineBlock.text
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8939:            val st = existing?.paragraphs?.firstOrNull()?.style
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8940:                ?: inlineBlock.initialParagraphs.firstOrNull()?.style
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:8941:                ?: ParagraphStyle(fontSizePt = inlineBlock.fontSizePt)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9125:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9126:
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9127:        // Live interactive Watermark preview & staged WatermarkOverlay
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9128:        val stagedWm = overlays
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9129:            .filterIsInstance<PdfOverlay.WatermarkOverlay>()
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9130:            .lastOrNull { it.config.targetPages == null || 
+it.config.targetPages.contains(pageIndex) }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9131:        val effectiveWm = watermarkPreviewConfig ?: stagedWm?.takeIf { !it.isDeleted 
+}?.config
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9132:        val showWmBox = watermarkPreviewConfig != null
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9133:        if (effectiveWm != null && boxSize.width > 10 && boxSize.height > 10) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9134:            if (showWmBox && !isWatermarkPageIncluded) {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9304:            }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9305:        }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9306:
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9307:        // Link mode overlays & normal-mode tap-to-open hotspots (merged with undoable 
+LinkOverlays)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9308:        if (boxSize.width > 10 && boxSize.height > 10) {
+> app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9309:            val linkOvMap = 
+overlays.filterIsInstance<PdfOverlay.LinkOverlay>().associateBy { it.id }
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9310:            val effectiveLinks = buildList {
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9311:                pageLinks.forEach { base ->
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9312:                    val ov = linkOvMap[base.id]
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9313:                    if (ov == null) add(base)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9314:                    else if (!ov.isDeleted) add(ov.link)
+  app\src\main\java\com\propdf\editor\ui\viewer\PdfViewerScreen.kt:9315:                }
+
+
